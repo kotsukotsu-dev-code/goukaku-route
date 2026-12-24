@@ -8,7 +8,16 @@ window.FE = window.FE || {};
     pc: { width: 612, height: 350, CX: 306, CY: 180, R: 130, top: -6, line: 18 },
     phone: { width: 350, height: 316, CX: 175, CY: 162, R: 100, top: -10, line: 14 },
   };
-  const NAME_PARTS = /(コンピュータ|プロジェクト|サービス|プログラミング|処理の|データ構造と|諸分野への|情報|セキュリティ)(?=.)/g;
+  const NAME_PARTS = /(コンピュータ|プロジェクト|サービス|プログラミング|処理の|データ構造と|諸分野への|情報|セキュリティ|アルゴリズムと|ソフトウェア|ユーザー|ビジネス|システム|戦略)(?=.)| /g;
+  // 分野の名前を、改行してよい所で分ける
+  FE.nameParts = (name) => name.replace(NAME_PARTS, "$1\n").split("\n");
+  // 言葉の途中で改行しないまとまり（スマホ版だけ。css/phone.css の .part）
+  const parts = (list) => list.map((t) => `<span class="part">${t}</span>`).join("");
+
+  // グラフのまわりは、6文字くらいまでなら1行で入る
+  function radarName(name) {
+    return name.length <= 6 ? [name] : FE.nameParts(name);
+  }
 
   function radar(axes) {
     const isPhone = FE.view.isPhone();
@@ -27,10 +36,13 @@ window.FE = window.FE || {};
     }).join("");
 
     const labels = axes.map((a, i) => {
-      const [x, y] = point(i, 1150);
+      // 科目Bの左上と右上は、名前が画面の外へ出ないよう図に近づける
+      const isNear = isPhone && axes.length === 5 && (i === 1 || i === 4);
+      const [x, y] = point(i, isNear ? 1070 : 1150);
       const side = Math.abs(x - CX) < 5 ? "middle" : x > CX ? "start" : "end";
-      const names = isPhone ? a.name.replace(NAME_PARTS, "$1\n").split("\n") : [a.name];
-      const top = y + up - (y < CY ? (names.length - 1) * line : 0);
+      const names = isPhone ? radarName(a.name) : [a.name];
+      const isBottom = isPhone && y > CY + R * 0.8; // 下の角の名前は、図の線に重ならないよう下げる
+      const top = y + up - (y < CY ? (names.length - 1) * line : 0) + (isBottom ? 12 : 0);
       const value = a.score !== null ? a.score + "点" : isPhone ? "まだ" : "まだ解いていません";
       return `<text x="${x.toFixed(1)}" y="${top.toFixed(1)}" text-anchor="${side}">${names[0]}${names.slice(1).map((t) => `<tspan x="${x.toFixed(1)}" dy="${line}">${t}</tspan>`).join("")}<tspan class="value" x="${x.toFixed(1)}" dy="${line}">${value}</tspan></text>`;
     }).join("");
@@ -48,7 +60,7 @@ window.FE = window.FE || {};
       ${ring(FE.PASS, "pass")}
       ${dots}${labels}
     </svg>
-    <p class="key"><span class="key-pass"></span>合格ライン（600点）　外側の線が1000点です</p>`;
+    <p class="key"><span class="key-pass"></span><span class="part">合格ライン（600点）</span>　<span class="part">外側の線が1000点です</span></p>`;
   }
 
   // now: 今回の結果 [{ category, correct }]。成績だけを見るときは null
@@ -60,13 +72,13 @@ window.FE = window.FE || {};
         ? `<th class="major" scope="rowgroup" rowspan="${categories.filter((x) => x.major === c.major).length}">${FE.MAJORS[c.major]}</th>` : "";
       const mine = now ? now.filter((x) => x.category === c.no) : [];
       const cell = (correct, n) => (n === 0 ? "" : `${correct} / ${n}`);
-      return `<tr class="${c.judge}">${major}<td class="name">${FE.view.isPhone() ? c.name.replace(NAME_PARTS, "$1<wbr>") : c.name}</td>
+      return `<tr class="${c.judge}">${major}<td class="name">${FE.view.isPhone() ? parts(FE.nameParts(c.name)) : c.name}</td>
         ${now ? `<td class="num">${cell(mine.filter((x) => x.correct).length, mine.length)}</td>` : ""}
         <td class="num">${cell(c.correct, c.n)}</td>
         <td class="num">${c.score === null ? "" : c.score}</td>
         <td class="judge">${FE.JUDGE[c.judge]}${c.judge === "few" ? `<small>あと${c.left}問</small>` : ""}</td></tr>`;
     }).join("");
-    return `<table class="fields"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="fields${now ? " with-now" : ""}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   // facts は [項目名, 値] の並び

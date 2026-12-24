@@ -1,51 +1,31 @@
-// PC版とスマホ版の切り替え。画面を描く前に決めるため、<head> で読み込む。
+// PC版とスマホ版を、端末に合わせて自動で選ぶ。画面を描く前に決めるため、<head> で読み込む。
 // スマホ版のときは <html> に phone の印を付ける。見た目は css/phone.css がこの印を見て変える。
 window.FE = window.FE || {};
 (function (FE) {
   "use strict";
 
-  const KEY = "fe-study-view"; // "auto"（端末に合わせる）、"pc"、"phone"
-  const root = document.documentElement;
-  const viewport = document.querySelector("meta[name=viewport]");
-
   // 指で操作する、短いほうの辺が600px未満の端末をスマホとみなす（横向きにしても変わらない）
-  const isPhoneDevice = () =>
-    matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
-
-  let choice = "auto";
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (saved === "pc" || saved === "phone") choice = saved;
-  } catch (e) {
-    // 設定を保存できないブラウザ。毎回、端末に合わせる
+  const isPhone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+  if (isPhone) {
+    document.documentElement.classList.add("phone");
+    document.querySelector("meta[name=viewport]").content = "width=device-width, initial-scale=1, viewport-fit=cover";
   }
 
-  function apply() {
-    const isPhone = choice === "phone" || (choice === "auto" && isPhoneDevice());
-    root.classList.toggle("phone", isPhone);
-    // スマホでPC版を選んだときは、PCと同じ幅の画面を縮めて見せる
-    viewport.content = isPhone ? "width=device-width, initial-scale=1, viewport-fit=cover"
-      : isPhoneDevice() ? "width=1280" : "width=device-width, initial-scale=1";
-  }
-  apply();
-
-  FE.view = {
-    isPhone: () => root.classList.contains("phone"),
-    choice: () => choice,
-    // 選んだ表示に変える。保存できなければ例外を出す（表示はそのまま変わる）
-    choose(next) {
-      choice = next;
-      apply();
-      localStorage.setItem(KEY, next);
-    },
-  };
+  FE.view = { isPhone: () => isPhone };
 
   // ---------- スマホ版だけの手助け ----------
 
   // 幅に入りきらず横に動かせる表やプログラムには、そのことを書いておく（スマホではスクロールバーが見えないため）
   function markWide(app) {
     for (const box of app.querySelectorAll(".body table, .code, .past table")) {
-      if (box.scrollWidth <= box.clientWidth + 1 || box.previousElementSibling?.matches(".swipe")) continue;
+      const isOver = () => box.scrollWidth > box.clientWidth + 1;
+      if (!isOver() || box.previousElementSibling?.matches(".swipe")) continue;
+      // 表は、まず文字と余白を少し詰め、次に見出しの途中での改行を許す。それでも入らなければ横に動かす
+      if (box.matches(".body table")) {
+        box.classList.add("tight");
+        if (isOver()) box.classList.add("split");
+        if (!isOver()) continue;
+      }
       box.insertAdjacentHTML("beforebegin", `<p class="swipe">← 横に動かせます →</p>`);
     }
   }

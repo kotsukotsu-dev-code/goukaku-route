@@ -25,18 +25,26 @@ window.FE = window.FE || {};
     }).join("");
   }
 
-  // スマホ版。チップの下から出た10本の配線が、左右に5つずつ分かれていく
+  // スマホ版。チップの左右の足から5本ずつ出て、まっすぐ上下に分かれ、分野の名前へつながる
   function phoneTraces() {
     const names = [...Object.values(FE.MAJORS), "科目B プログラム"];
+    const CX = 180;
+    const CY = 130;
     return names.map((name, i) => {
       const side = i < 5 ? -1 : 1;
-      const step = i % 5;
-      const y = 176 + step * 48;
-      const x = (n) => 180 + side * n;
-      const lane = 4 + (4 - step) * 5; // 上で曲がる線ほど外側を通す
-      return `<g><path d="M${x(lane)} 96V${y - 30 + lane}L${x(30)} ${y}H${x(34)}"/>
-        <circle cx="${x(40)}" cy="${y}" r="5.5"/>
-        <text x="${x(33)}" y="${y + 23}" text-anchor="${side < 0 ? "end" : "start"}">${name}</text></g>`;
+      const step = (i % 5) - 2;
+      const x = (n) => CX + side * n;
+      const y0 = CY + step * 8;
+      const y1 = CY + step * 54;
+      const down = Math.sign(step);
+      const lane = Math.abs(step) === 2 ? 56 : 65; // 遠くへ行く線ほど、チップの近くで曲がる
+      const cut = 6;
+      const bend = step === 0 ? "" : `H${x(lane - cut)}L${x(lane)} ${y0 + down * cut}V${y1 - down * cut}L${x(lane + cut)} ${y1}`;
+      const lines = name.length <= 6 ? [name] : FE.nameParts(name);
+      const top = y1 + 4.5 - (lines.length - 1) * 8;
+      return `<g><path d="M${x(34)} ${y0}${bend}H${x(76)}"/>
+        <circle cx="${x(81)}" cy="${y1}" r="5"/>
+        <text text-anchor="${side < 0 ? "end" : "start"}">${lines.map((t, k) => `<tspan x="${x(92)}" y="${top + k * 16}">${t}</tspan>`).join("")}</text></g>`;
     }).join("");
   }
 
@@ -60,11 +68,11 @@ window.FE = window.FE || {};
     app.className = "welcome";
     app.innerHTML = `
       <div class="hero">
-        <svg class="traces" viewBox="${FE.view.isPhone() ? "0 0 360 400" : "0 0 1200 340"}" aria-hidden="true">${FE.view.isPhone() ? phoneTraces() : traces()}</svg>
+        <svg class="traces" viewBox="${FE.view.isPhone() ? "0 0 360 260" : "0 0 1200 340"}" aria-hidden="true">${FE.view.isPhone() ? phoneTraces() : traces()}</svg>
         ${FE.chipSvg("happy")}
       </div>
       <h1>ようこそ</h1>
-      <p>基本情報技術者試験の「合格ルート」へ。分野を順番につないで、合格を目指しましょう。</p>
+      <p><span class="part">基本情報技術者試験の「合格ルート」へ。</span><span class="part">分野を順番につないで、合格を目指しましょう。</span></p>
       <button type="button" class="primary">はじめる <kbd>Enter</kbd></button>`;
     app.querySelector("button").addEventListener("click", onStart);
     drawTraces(app);

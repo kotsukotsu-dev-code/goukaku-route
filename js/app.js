@@ -154,8 +154,11 @@
 
   // となりどうしのマスを線でつなぐ。段が変わる所は、外側を回って角を斜めに落とす（基板の配線の形）
   function drawWires() {
-    const [out, cut] = FE.view.isPhone() ? [28, 10] : [38, 12]; // 外側へ出る長さと、角を落とす大きさ
+    const isPhone = FE.view.isPhone();
+    const cut = isPhone ? 10 : 12; // 角を落とす大きさ
     for (const box of app.querySelectorAll(".cells")) {
+      // 外側へ出る長さ。スマホ版は、マスの名前と盤面のふちの間を通す
+      const out = !isPhone ? 38 : box.closest(".course-A") ? 34 : 42;
       const base = box.getBoundingClientRect();
       const cells = [...box.querySelectorAll(".cell")];
       const points = cells.map((cell) => {
@@ -235,7 +238,7 @@
         <div class="piece">${FE.chipSvg("normal")}</div>
       </form>
       ${backupHtml(answers, now)}
-      ${viewHtml()}`;
+`;
 
     const form = $("form");
     form.elements.target.value = `${setting.exam}:${setting.category}`;
@@ -276,42 +279,23 @@
     $("[data-act=export]").addEventListener("click", exportRecord);
     $("[data-act=import]").addEventListener("click", () => file.click());
     file.addEventListener("change", () => importRecord(file.files[0]));
-    $(".view-switch").addEventListener("change", (e) => changeView(e.target.value));
     drawWires();
     refresh();
     $(".primary").focus({ preventScroll: true });
   }
 
-  // ---------- PC版とスマホ版の切り替え ----------
-
-  function viewHtml() {
-    const names = { auto: "自動", pc: "PC版", phone: "スマホ版" };
-    return `<fieldset class="view-switch">
-        <legend>画面の表示</legend>
-        <div>${Object.entries(names).map(([value, name]) =>
-          `<label><input type="radio" name="view" value="${value}"${value === FE.view.choice() ? " checked" : ""}>${name}</label>`).join("")}</div>
-      </fieldset>`;
-  }
-
-  function changeView(value) {
-    save(() => FE.view.choose(value));
-    showHome();
-    // 続けて選び直せるよう、切り替えのボタンが見える所にとどまる
-    $(".view-switch").scrollIntoView({ block: "center" });
-    $(".view-switch :checked").focus({ preventScroll: true });
-  }
-
-  // チップのコマを、選んでいるマスの右上（「すべての分野」などは左どなり。スマホ版は左があかないので右上）に置く
+  // チップのコマを、選んでいるマスの右上（「すべての分野」などは左どなり。スマホ版は左があかないので、ボタンの上に立たせる）に置く
   function movePiece() {
     const piece = $(".piece");
     const chosen = piece && $("input[name=target]:checked");
     if (!chosen) return;
     const board = $(".board").getBoundingClientRect();
     const pill = chosen.closest(".pill");
-    const isBeside = pill && !FE.view.isPhone();
+    const isPhone = FE.view.isPhone();
     const at = (pill || chosen.closest(".cell").querySelector(".pad")).getBoundingClientRect();
-    const x = isBeside ? at.left - 46 : at.right - 18;
-    const y = isBeside ? at.top - 5 : at.top - 24;
+    const [x, y] = !pill ? [at.right - 18, at.top - 24]
+      : isPhone ? [at.right - 52, at.top - 30]
+      : [at.left - 46, at.top - 5];
     piece.style.transform = `translate(${x - board.left}px, ${y - board.top}px)`;
   }
   window.addEventListener("resize", () => {

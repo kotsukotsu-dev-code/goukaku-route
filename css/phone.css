@@ -5,8 +5,7 @@ html.phone {
   --sans: Marks, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
   --digit: Bahnschrift, "DIN Alternate", "Hiragino Sans", "Noto Sans JP", sans-serif;
   --mono: "BIZ UDGothic", ui-monospace, Menlo, "Hiragino Sans", monospace;
-  /* 画面の下に貼り付ける操作の帯。左右は、PCで試すときに中央の幅へそろえるための値 */
-  --edge: 0px;
+  /* 画面の下に貼り付ける操作の帯 */
   --bottom: env(safe-area-inset-bottom, 0px);
   --side: max(14px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   -webkit-text-size-adjust: 100%;
@@ -15,28 +14,23 @@ html.phone {
   /* Safari は「”，“」でつながった英単語の途中で改行しないので、幅に入らなければどこでも折り返す */
   & body { min-height: 100dvh; overflow-wrap: break-word; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   & body:has(> .quiz) { height: auto; }
+  .part { display: inline-block; }
   & h1 { font-size: 21px; }
   & kbd { display: none; } /* キーボードがないので、キーの案内は出さない */
   & button { min-height: 44px; } /* 指で押しやすい大きさ */
   & button.link { min-height: 0; padding: 6px 0; }
   /* 画面を開いたときに選ばれるボタンの枠は、キー操作のための目印なので出さない */
   @media (hover: none) {
-    & :focus-visible, .board label:has(:focus-visible), .view-switch label:has(:focus-visible) { outline: none; }
+    & :focus-visible, .board label:has(:focus-visible) { outline: none; }
   }
   #notice { padding: 10px var(--side); font-size: 14px; line-height: 1.6; }
-
-  /* PCでスマホ版を選んだときは、スマホの幅で中央に出す */
-  @media (min-width: 1000px) {
-    --edge: calc(50% - 215px);
-    & body { width: 430px; margin: 0 auto; }
-  }
 
   /* 画面の下に貼り付ける帯 */
   .start, .judged, .sheet .moves {
     position: fixed;
     z-index: 3;
-    left: var(--edge);
-    right: var(--edge);
+    left: 0;
+    right: 0;
     bottom: 0;
     margin: 0;
     padding: 10px var(--side) calc(10px + var(--bottom));
@@ -74,7 +68,7 @@ html.phone {
   .course + .course { margin-top: 26px; }
   .course legend { float: none; padding: 0 6px; font-size: 18px; }
   .course legend small { margin-left: 8px; font-size: 13px; }
-  .whole { justify-content: flex-start; margin: 8px 6px 18px; }
+  .whole { justify-content: flex-start; margin: 32px 6px 18px; } /* 上のすき間に、チップのコマが立つ */
   .pill { padding: 8px 16px; }
   .cells { row-gap: 16px; }
   .cell { grid-row: var(--row); grid-column: var(--column); font-size: 11.5px; line-height: 1.35; }
@@ -100,19 +94,17 @@ html.phone {
   .backup dd:last-child { margin-bottom: 0; }
   .backup [data-status] { display: block; margin: 0; }
   .backup dt button { justify-content: center; }
-  .view-switch { justify-content: space-between; }
-  .view-switch label { display: grid; place-items: center; min-height: 38px; }
 
   /* ---------- ようこそ・受験日 ---------- */
 
   .welcome { padding: 20px var(--side) calc(24px + var(--bottom)); }
   .hero { max-width: 400px; margin: 0 auto; }
-  .hero .chip { top: 0; width: 25%; transform: translateX(-50%); }
+  .hero .chip { width: 33.33%; }
   .traces circle { stroke-width: 3; }
   .traces path { stroke-width: 2.5; }
-  .traces text { font-size: 12px; }
-  .welcome h1 { margin-top: 8px; font-size: 34px; }
-  .welcome > p { margin: 4px 0 18px; font-size: 15px; }
+  .traces text { font-size: 13px; }
+  .welcome h1 { margin-top: 24px; font-size: 34px; }
+  .welcome > p { margin: 8px 0 28px; font-size: 15px; }
   .welcome > .primary { width: 100%; max-width: 400px; }
   .pick-date { margin: 0 auto; }
   .pick-date h1 { margin: 0 0 14px; font-size: 24px; }
@@ -121,7 +113,7 @@ html.phone {
   .pick-date .bubble { min-height: 0; }
   .days { grid-template-rows: repeat(6, 44px); }
   .days button { min-height: 0; }
-  .pick-date .actions { margin-top: 16px; }
+  .pick-date .actions { justify-content: stretch; margin-top: 16px; }
 
   /* ---------- 結果・成績・模試の最初 ---------- */
 
@@ -150,7 +142,13 @@ html.phone {
   .report .fields .major { display: none; } /* 大分類はレーダーチャートで分かるので、分野名の幅を優先する */
   .report .fields :is(td, th) { padding: 6px 3px; }
   .report .fields thead th { font-size: 11px; }
-  .report .fields .name { word-break: keep-all; }
+  /* 列の幅を決めておき、残りを分野名に使う。長い名前は折り返すので、枠の外へ出ない */
+  .report .fields { table-layout: fixed; }
+  .report .fields thead th:nth-last-child(1) { width: 82px; }
+  .report .fields thead th:nth-last-child(2) { width: 40px; }
+  .report .fields thead th:nth-last-child(3) { width: 58px; }
+  .report .fields.with-now thead th:nth-last-child(4) { width: 40px; }
+  .report .fields .judge { font-size: 12px; }
   .report .fields .judge small { display: block; margin: 0; font-size: 11px; }
   .note { font-size: 13px; }
 
@@ -192,6 +190,10 @@ html.phone {
   .body :is(td, th) { padding: 3px 7px; }
   .body :is(td, th):first-child { min-width: 3.2em; } /* 短い見出しが1文字ずつ折れないようにする */
   .body table table { display: table; }
+  .body th { word-break: keep-all; }
+  .body table.tight { font-size: 12.5px; }
+  .body table.tight :is(td, th) { padding: 3px 4px; }
+  .body table.split th { word-break: normal; }
   .code { padding: 10px 8px; font-size: 13px; }
   .swipe { margin: 10px 0 2px; color: var(--sub); font-size: 12px; text-align: right; }
   .swipe + * { margin-top: 0 !important; }
@@ -216,7 +218,7 @@ html.phone {
   .terms { display: block; }
   .terms dd { margin-bottom: 10px; }
 
-  .paused { left: var(--edge); right: var(--edge); z-index: 4; padding: 24px; font-size: 20px; text-align: center; }
+  .paused { left: 0; right: 0; z-index: 4; padding: 24px; font-size: 20px; text-align: center; }
 
   /* ---------- 模試の解答画面 ---------- */
 
