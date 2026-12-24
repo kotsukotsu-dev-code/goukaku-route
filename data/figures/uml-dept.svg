@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 80" width="380" height="80" font-family="'BIZ UDPGothic','Yu Gothic UI',Meiryo,sans-serif" font-size="14" text-anchor="middle" fill="#1d2730" stroke="none">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9Z" fill="#1d2730"/></marker></defs>
+<rect x="20" y="24" width="90" height="40" rx="0" fill="#fff" stroke="#1d2730" stroke-width="1.5"/><text x="65" y="49">部署</text><rect x="270" y="24" width="90" height="40" rx="0" fill="#fff" stroke="#1d2730" stroke-width="1.5"/><text x="315" y="49">従業員</text><path d="M110 44H270" fill="none" stroke="#1d2730" stroke-width="1.5"/><text x="190" y="34">◀ 所属する</text><text x="130" y="62" font-size="13">1..＊</text><text x="250" y="62" font-size="13">0..＊</text>
+</svg>

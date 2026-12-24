@@ -1,0 +1,128 @@
+// 学習記録の保存。localStorage の1つのキーに JSON で入れる。
+//   answers:  [問題ID, 選んだ番号(0始まり), 正解なら1, 日時(ms)] を古い順に並べる
+//   sessions: { start: 開始日時(ms), ms: 学習時間 }。start が1回の学習の目印になる
+//   mocks:    模試の結果 { start, exam, at: 採点日時(ms), ms: かかった時間, correct: 正解数, n: 問題数 }。受けるまでは項目がない
+window.FE = window.FE || {};
+(function (FE) {
+  "use strict";
+
+  const KEY = "fe-study";
+  const EXAM_DATE = "fe-study-exam-date";
+  const MOCK = "fe-study-mock"; // 途中の模試
+  const VERSION = 1;
+
+  const isCount = (n) => Number.isFinite(n) && n >= 0;
+  const isAnswer = (a) =>
+    Array.isArray(a) && a.length === 4 && typeof a[0] === "string" &&
+    isCount(a[1]) && (a[2] === 0 || a[2] === 1) && isCount(a[3]);
+  const isSession = (s) => s !== null && typeof s === "object" && isCount(s.start) && isCount(s.ms);
+
+  const isMock = (m) => isSession(m) && (m.exam === "A" || m.exam === "B") && isCount(m.at) &&
+    isCount(m.correct) && m.n > 0 && m.correct <= m.n;
+
+  // 文字列を記録として読む。形が違えば例外を出す
+  function parse(text) {
+    const d = JSON.parse(text);
+    if (
+      d === null || typeof d !== "object" || d.version !== VERSION ||
+      !Array.isArray(d.answers) || !d.answers.every(isAnswer) ||
+      !Array.isArray(d.sessions) || !d.sessions.every(isSession) ||
+      (d.mocks !== undefined && !(Array.isArray(d.mocks) && d.mocks.every(isMock)))
+    ) {
+      throw new Error("学習記録の形が違います");
+    }
+    return d;
+  }
+
+  function load() {
+    const raw = localStorage.getItem(KEY);
+    return raw === null ? { version: VERSION, answers: [], sessions: [] } : parse(raw);
+  }
+
+  // 毎回読み直してから書く。タブを2つ開いていても、片方の記録で上書きしないため
+  function update(change) {
+    const d = load();
+    change(d);
+    localStorage.setItem(KEY, JSON.stringify(d));
+    return d;
+  }
+
+  // 起動時の点検。壊れた記録は消さずに別名で残し、新しい記録で始める
+  function check() {
+    const raw = localStorage.getItem(KEY);
+    if (raw === null) return "ok";
+    try {
+      parse(raw);
+      return "ok";
+    } catch (e) {
+      localStorage.setItem(KEY + ":broken:" + Date.now(), raw);
+      localStorage.removeItem(KEY);
+      return "broken";
+    }
+  }
+
+  function addAnswer(id, choice, correct) {
+    update((d) => d.answers.push([id, choice, correct ? 1 : 0, Date.now()]));
+  }
+
+  function putSession(d, start, ms) {
+    const found = d.sessions.find((s) => s.start === start);
+    if (found) found.ms = Math.max(found.ms, ms);
+    else d.sessions.push({ start, ms });
+  }
+
+  const saveSession = (start, ms) => update((d) => putSession(d, start, ms));
+
+  // 模試の結果と解答をまとめて記録し、途中の模試を片付ける
+  function finishMock(mock, answers) {
+    update((d) => {
+      d.answers.push(...answers);
+      d.mocks = [...(d.mocks || []), mock];
+      putSession(d, mock.start, mock.ms);
+    });
+    localStorage.removeItem(MOCK);
+  }
+
+  const loadMock = () => localStorage.getItem(MOCK);
+  const saveMock = (text) => localStorage.setItem(MOCK, text);
+
+  const totalMs = (d) => d.sessions.reduce((sum, s) => sum + s.ms, 0);
+
+  // 読み込んだ記録を今の記録に足す。同じ解答・同じ学習は二重に数えない
+  function merge(text) {
+    const incoming = parse(text);
+    let added = 0;
+    update((d) => {
+      const seen = new Set(d.answers.map((a) => a[0] + "@" + a[3]));
+      for (const a of incoming.answers) {
+        const key = a[0] + "@" + a[3];
+        if (seen.has(key)) continue;
+        seen.add(key);
+        d.answers.push(a);
+        added++;
+      }
+      d.answers.sort((x, y) => x[3] - y[3]);
+      const byStart = new Map(d.sessions.map((s) => [s.start, s]));
+      for (const s of incoming.sessions) {
+        const mine = byStart.get(s.start);
+        if (mine) mine.ms = Math.max(mine.ms, s.ms);
+        else byStart.set(s.start, { start: s.start, ms: s.ms });
+      }
+      d.sessions = [...byStart.values()].sort((x, y) => x.start - y.start);
+      if (incoming.mocks) {
+        const mine = d.mocks || [];
+        const starts = new Set(mine.map((m) => m.start));
+        d.mocks = mine.concat(incoming.mocks.filter((m) => !starts.has(m.start))).sort((x, y) => x.at - y.at);
+      }
+    });
+    return added;
+  }
+
+  const exportText = () => JSON.stringify(load());
+
+  // 受験日。解答の記録とは別のキーに入れる
+  const loadExamDate = () => localStorage.getItem(EXAM_DATE);
+  const saveExamDate = (text) => localStorage.setItem(EXAM_DATE, text);
+
+  FE.storage = { loadExamDate, saveExamDate, loadMock, saveMock, finishMock, check, load, addAnswer, saveSession, totalMs, merge, exportText };
+})(window.FE);

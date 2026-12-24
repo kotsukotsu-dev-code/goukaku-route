@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" width="560" height="150" font-family="'BIZ UDPGothic','Yu Gothic UI',Meiryo,sans-serif" font-size="14" text-anchor="middle">
+  <g stroke="#1d2730" stroke-width="1.5" fill="#fff">
+    <path d="M10 70H550M280 46V70M65 70V94M172 70V94M279 70V94M386 70V94M493 70V94" fill="none"/>
+    <rect x="230" y="8" width="100" height="38"/>
+    <rect x="20" y="94" width="90" height="42"/>
+    <rect x="127" y="94" width="90" height="42"/>
+    <rect x="234" y="94" width="90" height="42"/>
+    <path d="M341 94H431V134Q408 124 386 134T341 134Z"/>
+    <path d="M448 94H538V134Q515 124 493 134T448 134Z"/>
+  </g>
+  <g fill="#1d2730">
+    <text x="280" y="32">サーバ</text>
+    <text x="65" y="120">クライアント</text>
+    <text x="172" y="120">クライアント</text>
+    <text x="279" y="120">クライアント</text>
+    <text x="386" y="117">プリンタ</text>
+    <text x="493" y="117">プリンタ</text>
+    <text x="530" y="62">LAN</text>
+  </g>
+</svg>
