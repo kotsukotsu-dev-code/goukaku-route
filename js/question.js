@@ -50,8 +50,10 @@ window.FE = window.FE || {};
       <p class="source">出典：${q.sources.join("、")}${q.modified ? "（一部改変）" : ""}　※選択肢の順番は毎回変わります</p>`;
 
   FE.explanationHtml = (q, order) => `
-      <h2>解説</h2>
+      <h2>かみくだき解説</h2>
       ${FE.illustHtml(q.id)}
+      ${FE.talkHtml(q.id)}
+      <h2>くわしい解説</h2>
       <div class="body">${relabel(q.explanation, order)}</div>
       <h2>関連用語</h2>
       <dl class="terms">${q.terms.map((t) => `<dt>${t.word}</dt><dd>${t.meaning}</dd>`).join("")}</dl>`;

@@ -229,6 +229,13 @@ html.phone {
   .sheet .numbers, .numbers { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px 6px; }
   .numbers button { min-height: 44px; }
 
+  /* ---------- かみくだき解説 ---------- */
+
+  .talk { max-width: none; }
+  .voice [data-talk="play"] { flex: 1 1 auto; justify-content: center; }
+  .voice select { min-height: 44px; max-width: 60vw; font-size: 16px; } /* 16px より小さいと、押したときに画面が拡大される */
+  .talk dd { font-size: 16px; }
+
   /* ---------- 解説のイメージ図 ---------- */
 
   .illust { max-width: none; margin: 8px 0 14px; padding: 14px 10px 12px; }

@@ -468,6 +468,7 @@
     session.paused = !session.paused;
     if (session.paused) {
       session.timer.stop();
+      FE.stopTalk();
       saveTime();
     } else {
       session.timer.start();
