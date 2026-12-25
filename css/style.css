@@ -453,19 +453,12 @@ button.choice:hover { background: #f4f6f8; }
 
 /* ---------- かみくだき解説 ---------- */
 
-.talk { max-width: 640px; margin: 0 0 22px; }
-.voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.voice button, .voice select { padding: 6px 12px; font-size: 15px; }
-.voice [data-talk="play"] { display: flex; align-items: center; gap: 8px; padding: 8px 18px; background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
-.voice [data-talk="play"]:hover { background: var(--main-hover); }
-.voice svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.voice label { color: var(--sub); font-size: 14px; }
-.voice select { color: var(--ink); }
+.talk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 640px; margin: 10px 0 0; }
+.talk button { padding: 6px 12px; font-size: 15px; }
+.talk [data-talk="play"] { display: flex; align-items: center; gap: 8px; padding: 8px 18px; background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
+.talk [data-talk="play"]:hover { background: var(--main-hover); }
+.talk svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .talk .trouble { flex: 1 0 100%; color: var(--wrong); font-size: 14px; }
-.talk dl { margin-top: 12px; }
-.talk dt { color: var(--right); font-size: 14px; font-weight: bold; }
-.talk dd { margin-bottom: 10px; font-size: 17px; line-height: 1.8; }
-.talk .now { background: #ffefb8; box-shadow: 0 0 0 3px #ffefb8; border-radius: 2px; } /* 今読んでいる文 */
 
 /* ---------- 解説のイメージ図 ---------- */
 

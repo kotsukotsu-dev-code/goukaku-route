@@ -42,10 +42,58 @@ window.FE = window.FE || {};
     }
   }
 
+  // 図の短い言葉が「返し／て」のように途中で切れないよう、言葉の切れ目に <wbr> を入れる
+  const words = isPhone && window.Intl?.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+  function phrases(text) {
+    const list = [];
+    for (const { segment } of words.segment(text)) {
+      const last = list.at(-1);
+      // 助詞や送り仮名、閉じかっこは前の言葉に付ける。数字と単位、開きかっこの直後も離さない
+      const isNew = last === undefined || /[、。：／]$/.test(last)
+        || (/^[^ぁ-ゖー、。，．：／）」』】？！…\s]/.test(segment) && !/[\d（「『【〜]$/.test(last));
+      if (isNew) list.push(segment);
+      else list[list.length - 1] += segment;
+    }
+    return list;
+  }
+  function markPhrases(app) {
+    if (!words) return;
+    for (const illust of app.querySelectorAll(".illust:not(.phrased)")) {
+      illust.classList.add("phrased");
+      const walker = document.createTreeWalker(illust, NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("svg")) texts.push(walker.currentNode);
+      for (const node of texts) {
+        const box = node.parentElement;
+        const parts = phrases(node.data).map((x) => document.createTextNode(x));
+        node.replaceWith(...parts.flatMap((x, i) => (i ? [document.createElement("wbr"), x] : [x])));
+        fit(box, parts);
+      }
+    }
+  }
+  // あと1文字が入らずに言葉の途中で折れるときは、その欄の字を少しだけ小さくする
+  function fit(box, parts) {
+    const isBroken = () => parts.some((part) => {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 1);
+      return rects.some((r) => r.top > rects[0].top + 6);
+    });
+    const style = getComputedStyle(box);
+    if (style.writingMode !== "horizontal-tb" || !isBroken()) return;
+    const size = parseFloat(style.fontSize);
+    for (const rate of [0.95, 0.9, 0.85]) {
+      box.style.fontSize = `${Math.max(size * rate, 11)}px`;
+      if (!isBroken()) return;
+    }
+    box.style.fontSize = "";
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const app = document.getElementById("app");
     const mark = () => {
       if (!FE.view.isPhone()) return;
+      markPhrases(app);
       markWide(app);
       markSmall(app);
     };

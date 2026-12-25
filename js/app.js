@@ -218,8 +218,8 @@
           <div class="until"><dt>受験日まで</dt><dd class="num">${daysLeft === null ? "－" : daysLeft}<small> 日</small></dd></div>
         </dl>
         <div class="dates">
-          <p>今日　${FE.formatDate(new Date(now))}</p>
-          <p>受験日　${daysLeft === null ? "まだ決めていません" : FE.formatDate(examDate())}
+          <p><span>今日</span>　${FE.formatDate(new Date(now))}</p>
+          <p><span>受験日</span>　${daysLeft === null ? "まだ決めていません" : FE.formatDate(examDate())}
             <button type="button" class="link" data-act="date">${daysLeft === null ? "選ぶ" : "変える"}</button></p>
         </div>
       </section>
