@@ -282,6 +282,9 @@ html.phone {
   .sheet-card { max-width: none; padding: 16px 16px 18px; }
   .sheet-card .lead { padding-left: 12px; font-size: 16.5px; }
   .sheet-card :is(td, th) { padding: 5px 8px; }
+  .calc .rule { padding: 8px 12px; }
+  .work { margin-inline: -4px; padding: 10px 12px 12px; }
+  .hand { flex-direction: column; }
 
   /* ---------- 解説のイメージ図 ---------- */
 

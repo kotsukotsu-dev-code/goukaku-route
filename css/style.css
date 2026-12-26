@@ -528,6 +528,39 @@ button.choice:hover { background: #f4f6f8; }
 .sheet-card tr:last-child > :first-child { border-bottom-left-radius: 9px; }
 .terms > div { display: contents; }
 
+/* 計算のしかた。1歩ずつの手順と筆算 */
+.calc .rule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; max-width: none; margin: 8px 0 4px; padding: 9px 14px; background: var(--right-bg); border-radius: 10px; }
+.calc .rule b { flex: none; color: var(--right); font-size: 14px; }
+.calc .rule span { font-weight: bold; }
+.calc ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.calc ol > li { counter-increment: step; margin-top: 18px; }
+.calc h3 { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 6px; font-size: 1em; line-height: 26px; }
+.calc h3::before { content: counter(step); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--right); color: #fff; font-family: var(--digit); text-align: center; }
+.calc li > p { margin: 6px 0; }
+.work { margin: 10px 0; padding: 10px 16px 12px; background: #f6f8fa; border-radius: 12px; }
+.work .eq { max-width: none; margin: 0; font-size: 1.08em; font-variant-numeric: tabular-nums; }
+.work .eq b { color: var(--right); font-size: 1.12em; }
+.work .eq + .eq { margin-top: 4px; }
+.work :is(.eq, li, small) > span { display: inline-block; }
+.hand { display: flex; align-items: flex-start; gap: 12px 26px; margin-top: 10px; }
+.hand ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: .93em; line-height: 1.65; font-variant-numeric: tabular-nums; }
+.hand li + li { margin-top: 3px; }
+.hand small { display: block; color: var(--sub); font-size: .9em; line-height: 1.5; }
+.hs { flex: none; max-width: 100%; height: auto; padding: 6px 8px; box-sizing: content-box; background: #fff; border-radius: 8px; }
+.hs text { font-family: var(--digit); font-size: 22px; text-anchor: middle; fill: var(--ink); }
+.hs .ans { fill: var(--right); font-weight: bold; }
+.hs .pad { fill: #8b96a1; }
+.hs .small { font-size: 14px; fill: var(--wrong); }
+.hs path { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: none; margin: 8px 0 0; }
+.chain .plus { color: var(--sub); }
+.chain .plus::after { content: " →"; }
+.chain .sum { padding: 0 9px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-weight: bold; }
+.calc .care { padding: 8px 14px; background: #fff3d6; border-radius: 10px; font-size: .95em; }
+.calc .care b { margin-right: 8px; color: #8a5a00; }
+.calc .tip { background: #e8f1fa; }
+.calc .tip b { color: #1f5f99; }
+
 /* PC版では、判定と「次の問題へ」を1段に並べ、解説を下へ送っても見えるように上に残す */
 html:not(.phone) .answer .judged { position: sticky; top: -20px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -20px -28px 14px; padding: 12px 28px; background: var(--page); border-bottom: 1px solid var(--line); }
 html:not(.phone) .answer .judged > * { margin: 0; }

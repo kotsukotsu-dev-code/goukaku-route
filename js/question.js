@@ -70,6 +70,7 @@ window.FE = window.FE || {};
       <div class="explain-head"><h2>解説</h2>${FE.talkHtml(q.id)}</div>
       ${FE.illustHtml(q.id)}
       <div class="body sheet-card">${withLead(relabel(q.explanation, order))}</div>
+      ${FE.calcHtml(q.id)}
       <section class="sheet-card"><h2>関連用語</h2>
         <dl class="terms">${q.terms.map((t) => `<div><dt>${t.word}</dt><dd>${t.meaning}</dd></div>`).join("")}</dl></section>`;
 
