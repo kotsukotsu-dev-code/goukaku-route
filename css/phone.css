@@ -45,7 +45,8 @@ html.phone {
   .panel, .report .panel { padding: 16px 14px; border-radius: 16px; font-size: 15px; line-height: 1.65; }
   /* 見出しは左、「最初の画面へ」は右上。どの画面でも同じ場所に置く */
   .top h1 { flex: 1 1 0; }
-  .top [data-act="home"] { flex: none; padding: 6px 12px; font-size: 14px; }
+  .top [data-act="home"] { flex: none; gap: 6px; padding: 6px 12px; font-size: 14px; }
+  .ui-icon { width: 18px; height: 18px; }
 
   /* ---------- トップ画面 ---------- */
 
@@ -156,6 +157,7 @@ html.phone {
   .score-page .top > button { order: 3; flex: 1 1 100%; }
   .score-page .top > [data-act="home"] { order: 1; flex: none; }
   .score-page .tabs { order: 2; flex: 1 1 100%; }
+  .tabs { width: auto; }
   :is(.score-page, .done) .tabs button { flex: 1; }
   .scores.two { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
@@ -196,6 +198,7 @@ html.phone {
   .bar { position: sticky; top: 0; z-index: 2; flex-wrap: wrap; gap: 2px 8px; padding: 6px var(--side); font-size: 14px; line-height: 1.5; }
   .bar .progress { flex: 1 1 0; min-width: 9em; word-break: keep-all; }
   .bar button { order: 1; min-height: 40px; padding: 4px 10px; font-size: 13px; }
+  .bar .ui-icon { display: none; } /* 幅が足りないので、文字だけにする */
   .bar > p:not(.progress) { order: 2; color: var(--sub); font-size: 12px; }
   .bar .num { min-width: 0; margin-right: 8px; font-size: 15px; color: var(--ink); }
   /* 時計は、ボタンの下の段に置く */

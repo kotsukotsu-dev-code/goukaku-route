@@ -19,6 +19,9 @@
   --wrong: #c0271a;
   --wrong-bg: #fdedea;
   --soft: #e9edf0;
+  /* 控えめなボタンの面。灰色の地でも白い地でも、ボタンだと分かる濃さにする */
+  --tone: #dfe5ea;
+  --tone-hover: #cfd8df;
   /* 通電した配線の緑。学習を進めるボタンは、これとまぎれない朱色にする */
   --lit: #0f9d63;
   --wire: #cfd6dc;
@@ -64,6 +67,13 @@ button { min-height: 42px; }
 button { cursor: pointer; }
 button:hover:enabled { border-color: var(--main); }
 button:disabled { opacity: 0.5; cursor: default; }
+/* 画面の移動や補助のボタンは、枠線を付けず、薄い墨色の面で見せる */
+:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .past td) > button:where(:not(.primary, [data-talk="play"], [aria-pressed="true"])) { background: var(--tone); border-color: transparent; font-weight: 600; }
+:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .past td) > button:where(:not(.primary, [data-talk="play"], [aria-pressed="true"])):hover:enabled { background: var(--tone-hover); border-color: transparent; }
+:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .past td) > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* まだ押せないものは、ボタンの形をやめて、ただの説明に見せる */
+:where(.top, .actions) > button:disabled { background: none; color: var(--sub); font-weight: normal; opacity: 1; }
+.ui-icon { flex: none; width: 20px; height: 20px; margin-left: -3px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 button.primary {
   background: var(--main);
   border-color: var(--main);
@@ -84,6 +94,11 @@ kbd {
   text-align: center;
   opacity: 0.75;
 }
+/* ボタンの中のキーの印は、枠線の箱を重ねず、薄い面にする */
+button kbd { border-color: transparent; background: rgb(255 255 255 / 0.75); font-weight: normal; opacity: 1; }
+:is(button.primary, [data-talk="play"]) kbd { background: rgb(255 255 255 / 0.18); }
+:is(.home, .done, .welcome, .mock-top) button.primary kbd { background: rgb(0 0 0 / 0.2); }
+.choice kbd { background: var(--soft); color: var(--sub); }
 
 #notice {
   position: sticky;
@@ -381,11 +396,12 @@ label.cell:hover .pad { background: var(--soft); }
 .scale span:nth-child(2) { position: absolute; left: 60%; transform: translateX(-50%); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 
-.tabs { display: flex; }
-.tabs button { border-radius: 0; }
-.tabs button:first-child { border-radius: 10px 0 0 10px; }
-.tabs button:last-child { border-radius: 0 10px 10px 0; margin-left: -1px; }
-.tabs [aria-pressed="true"] { background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
+/* 科目の切り替えは、1本の帯の中で、選んだほうだけを塗る */
+.tabs { display: flex; width: fit-content; padding: 3px; border-radius: 11px; background: var(--tone); }
+.tabs button { min-height: 36px; padding: 3px 16px; border-color: transparent; border-radius: 8px; background: none; }
+.tabs button:hover:enabled { border-color: transparent; }
+.tabs button:not([aria-pressed="true"]):hover { background: var(--tone-hover); }
+.tabs [aria-pressed="true"] { background: var(--main); color: #fff; font-weight: bold; }
 .done .tabs { margin: 20px 0 10px; }
 .done .tabs button { min-width: 120px; }
 
@@ -469,7 +485,11 @@ html:not(.phone) .fields .num { line-height: 1; }
   border-bottom: 1px solid var(--line);
 }
 .bar .progress { margin-right: auto; }
-.bar .num { display: inline-block; min-width: 4.6em; font-size: 22px; font-weight: 600; }
+.bar .num { display: inline-block; min-width: 4.6em; font-size: 22px; font-weight: 600; color: var(--ink); }
+/* 時計の見出しは控えめにして、数字と下の線をそろえる */
+html:not(.phone) .bar > p:not(.progress) { display: flex; align-items: baseline; gap: 8px; color: var(--sub); font-size: 14px; }
+html:not(.phone) .bar .num { line-height: 1; transform: translateY(1px); }
+html:not(.phone) .bar button + button { margin-left: -14px; }
 
 .columns {
   flex: 1;
@@ -556,7 +576,6 @@ button.choice:hover { background: #f4f6f8; }
 .verdict.right { color: var(--right); }
 .verdict.wrong { color: var(--wrong); }
 .answer .primary { margin: 8px 0 20px; }
-.answer .judged > .primary + .unsure { margin-left: 10px; }
 .judged .moves:has(+ .unsure) { display: inline-flex; margin-right: 10px; }
 .unsure[aria-pressed="true"] { background: #fff3d6; border-color: #a87400; font-weight: bold; }
 .terms { display: grid; grid-template-columns: minmax(auto, 10em) 1fr; gap: 8px 18px; margin-top: 8px; line-height: 1.6; }

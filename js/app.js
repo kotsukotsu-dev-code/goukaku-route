@@ -597,8 +597,8 @@
         <p class="progress"></p>
         <p>今回 <span class="num" data-time="now"></span></p>
         <p>累計 <span class="num" data-time="total"></span></p>
-        <button type="button" data-act="pause">一時停止 <kbd>P</kbd></button>
-        <button type="button" data-act="finish">学習を終える</button>
+        <button type="button" data-act="pause">${FE.uiIcon("pause")}一時停止 <kbd>P</kbd></button>
+        <button type="button" data-act="finish">${FE.uiIcon("finish")}学習を終える</button>
       </header>
       <div class="columns">
         <section class="question" tabindex="-1" aria-label="問題"></section>
@@ -755,7 +755,7 @@
     const review = FE.toReview(results);
     // 「最初の画面へ」は、PC版ではどの画面でも右上に置く。スマホ版の結果の画面では、ほかのボタンと並べる
     const isPhone = FE.view.isPhone();
-    const home = `<button type="button"${canGoOn ? "" : ` class="primary"`} data-act="home">最初の画面へ${canGoOn ? "" : " <kbd>Enter</kbd>"}</button>`;
+    const home = `<button type="button"${canGoOn ? "" : ` class="primary"`} data-act="home">${FE.uiIcon("home")}最初の画面へ${canGoOn ? "" : " <kbd>Enter</kbd>"}</button>`;
 
     app.className = "done";
     app.innerHTML = `
@@ -807,7 +807,7 @@
         <h1>これまでの成績</h1>
         ${tabsHtml(exam)}
         ${weakButton(stats)}
-        <button type="button" data-act="home">最初の画面へ</button>
+        <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
       </header>
       ${FE.reportHtml(exam, stats, null)}`;
     for (const tab of app.querySelectorAll("[data-exam]")) {

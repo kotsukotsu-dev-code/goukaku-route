@@ -127,7 +127,7 @@ window.FE = window.FE || {};
       app.innerHTML = `
         <header class="top">
           <h1>模試</h1>
-          <button type="button" data-act="home">最初の画面へ</button>
+          <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
         </header>
         ${start}
         <section class="panel">
@@ -202,8 +202,8 @@ window.FE = window.FE || {};
         <header class="bar">
           <p class="progress"></p>
           <p class="left-time"><b>残り</b> <span class="num" data-time="left"></span></p>
-          <button type="button" data-act="suspend">中断する</button>
-          <button type="button" data-act="submit">採点する</button>
+          <button type="button" data-act="suspend">${FE.uiIcon("pause")}中断する</button>
+          <button type="button" data-act="submit">${FE.uiIcon("submit")}採点する</button>
         </header>
         <div class="columns">
           <section class="question" tabindex="-1" aria-label="問題"></section>
@@ -358,7 +358,7 @@ window.FE = window.FE || {};
       const review = FE.toReview(results);
       const missing = n - results.length;
       const isPhone = FE.view.isPhone();
-      const home = `<button type="button" data-act="home">最初の画面へ</button>`;
+      const home = `<button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>`;
       app.className = "done";
       app.innerHTML = `
         <header class="top">
@@ -403,7 +403,7 @@ window.FE = window.FE || {};
         <header class="bar">
           <p class="progress"></p>
           <p>見直しの時間 <span class="num" data-time="now"></span></p>
-          <button type="button" data-act="close">結果に戻る</button>
+          <button type="button" data-act="close">${FE.uiIcon("back")}結果に戻る</button>
         </header>
         <div class="columns">
           <section class="question" aria-label="問題"></section>
