@@ -104,9 +104,9 @@ window.FE = window.FE || {};
         </div>
         <section class="panel calendar">
           <header>
-            <button type="button" data-move="-1" aria-label="前の月">◀</button>
+            <button type="button" data-move="-1" aria-label="前の月">${FE.uiIcon("prev")}</button>
             <h2 aria-live="polite"></h2>
-            <button type="button" data-move="1" aria-label="次の月">▶</button>
+            <button type="button" data-move="1" aria-label="次の月">${FE.uiIcon("next")}</button>
           </header>
           <div class="week" aria-hidden="true">${[..."日月火水木金土"].map((w) => `<span>${w}</span>`).join("")}</div>
           <div class="days"></div>

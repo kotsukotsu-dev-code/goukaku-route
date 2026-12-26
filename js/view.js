@@ -19,8 +19,18 @@ window.FE = window.FE || {};
   function markWide(app) {
     for (const box of app.querySelectorAll(".body table, .code, .past table")) {
       const isOver = () => box.scrollWidth > box.clientWidth + 1;
-      if (!isOver() || box.previousElementSibling?.matches(".swipe")) continue;
+      const note = box.previousElementSibling;
+      if (note?.matches(".swipe")) {
+        if (note.hidden === isOver()) note.hidden = !isOver(); // 横向きで選択肢を開け閉めすると、幅が変わる
+        continue;
+      }
+      if (!isOver()) continue;
       // 表は、まず文字と余白を少し詰め、次に見出しの途中での改行を許す。それでも入らなければ横に動かす
+      if (box.matches(".code")) {
+        box.classList.add("tight"); // あと少しで入るプログラムは、字を少し小さくして収める
+        if (!isOver()) continue;
+        box.classList.remove("tight");
+      }
       if (box.matches(".body table")) {
         box.classList.add("tight");
         if (isOver()) box.classList.add("split");
@@ -139,6 +149,32 @@ window.FE = window.FE || {};
     if (button && button.textContent !== name) button.textContent = name;
   }
 
+  // 科目Bの選択肢の引き出し。閉じている間はプログラムを広く見せ、開いても上半分は見えるままにする
+  function toggleDrawer(drawer) {
+    const list = drawer.querySelector(".drawer-list");
+    // 横向きでは、開け閉めで問題の幅が変わる。読んでいた所が動かないように、画面の位置を合わせ直す
+    const top = barHeight(document);
+    const topOf = (x) => x.getBoundingClientRect().top;
+    const line = [...document.querySelectorAll(".question .body > *")].find((x) => x.getBoundingClientRect().bottom > top);
+    const from = line ? topOf(line) : 0;
+    list.hidden = !list.hidden;
+    drawer.classList.toggle("open", !list.hidden);
+    nameDrawer(drawer);
+    if (line) window.scrollBy(0, topOf(line) - from);
+    if (list.hidden) return;
+    list.querySelector(".swipe").hidden = list.scrollHeight <= list.clientHeight + 1;
+    list.scrollTop = 0;
+  }
+  function nameDrawer(drawer) {
+    const button = drawer.querySelector("[data-act=drawer]");
+    const isOpen = drawer.classList.contains("open");
+    const chosen = drawer.querySelector('.choice[aria-pressed="true"] .label')?.textContent; // 模試では、選んだあとも開け閉めできる
+    const name = isOpen ? "選択肢を閉じる" : chosen ? `答えは「${chosen}」（選び直す）` : `答えを選ぶ（${drawer.querySelectorAll(".choice").length}つ）`;
+    if (button.textContent !== name) button.textContent = name;
+    button.classList.toggle("primary", !isOpen && !chosen);
+    button.setAttribute("aria-expanded", isOpen);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const app = document.getElementById("app");
     const mark = () => {
@@ -146,6 +182,8 @@ window.FE = window.FE || {};
       markPhrases(app);
       markWide(app);
       markSmall(app);
+      const drawer = app.querySelector(".drawer");
+      if (drawer) nameDrawer(drawer);
     };
     new MutationObserver(mark).observe(app, { childList: true, subtree: true });
     if (!isPhone) window.addEventListener("resize", () => fitBoxes(app));
@@ -154,6 +192,8 @@ window.FE = window.FE || {};
     app.addEventListener("click", (e) => {
       const jump = e.target.closest("[data-act=jump]");
       if (jump) return jumpTo(app);
+      const opener = e.target.closest("[data-act=drawer]");
+      if (opener) return toggleDrawer(opener.parentElement);
       const button = e.target.closest(".enlarge");
       if (!button) return;
       const isBig = button.parentElement.classList.toggle("big");

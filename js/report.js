@@ -43,12 +43,12 @@ window.FE = window.FE || {};
       const names = radarName(a.name);
       const isBottom = y > CY + R * 0.8; // 下の角の名前は、図の線に重ならないよう下げる
       const top = y + up - (y < CY ? (names.length - 1) * line : 0) + (isBottom ? 12 : 0);
-      const value = a.score !== null ? a.score + "点" : "まだ";
+      const value = a.score !== null ? a.score + "点" : a.n > 0 ? `あと${a.left}問` : "まだ";
       return `<text x="${x.toFixed(1)}" y="${top.toFixed(1)}" text-anchor="${side}">${names[0]}${names.slice(1).map((t) => `<tspan x="${x.toFixed(1)}" dy="${line}">${t}</tspan>`).join("")}<tspan class="value" x="${x.toFixed(1)}" dy="${line}">${value}</tspan></text>`;
     }).join("");
 
-    // まだ解いていない分野は点を打たず、線も通さない（0点と見分けるため）
-    const known = axes.map((a, i) => ({ ...a, i })).filter((a) => a.n > 0);
+    // 得点がまだ出ない分野は点を打たず、線も通さない（0点と見分けるため）
+    const known = axes.map((a, i) => ({ ...a, i })).filter((a) => a.score !== null);
     const dots = known.map((a) => {
       const [x, y] = point(a.i, a.score);
       return `<g class="dot"><circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14"/><circle class="mark" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><title>${a.name}：${a.score}点（${a.n}問中${a.correct}問正解）</title></g>`;
@@ -149,14 +149,14 @@ window.FE = window.FE || {};
     return `<div class="report report-${exam}">
       <section class="panel">
         <h2>科目${exam}のこれまでの成績</h2>
-        <p class="total"><strong class="num">${total.score === null ? "－" : total.score}</strong>点 <span>${verdict}</span></p>
+        <p class="total"><strong class="num">${total.n < ENOUGH ? "－" : total.score}</strong>点 <span>${verdict}</span></p>
         ${radar(stats.axes)}
         <p class="note">分野ごとに直近20問の正答率を1000点に換算した目安です。本番は問題ごとの配点がない別の採点方式なので、同じ点にはなりません。</p>
       </section>
       <section class="panel">
         <h2>分野別の成績</h2>
         ${table(exam, stats.categories, now)}
-        <p class="note">▲ 苦手は60%未満、◎ 得意は80%以上です。5問以上解いた分野を判定します。「自信なし」の正解は、得意の判定には数えません。</p>
+        <p class="note">▲ 苦手は60%未満、◎ 得意は80%以上です。得点と判定は、5問以上解いた分野に出ます。「自信なし」の正解は、得意の判定には数えません。</p>
       </section>
     </div>`;
   };

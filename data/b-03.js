@@ -542,7 +542,7 @@ FE.addQuestions([
   "a：pointerList[p]，b：pointerList[p]"
  ],
  "answer": 3,
- "explanation": "<p>宝探しのメモと同じです。箱を開けると、品物（dataList）と「次は何番の箱」というメモ（pointerList）が入っています。メモが空なら終わり、書いてあれば次の箱へ進みます。</p><p>だから、終わりの判断に使うのも、次の場所を決めるのも pointerList[p] です。</p><table><tr><th>i</th><th>p</th><th>追加する値</th><th>pointerList[p]</th><th>動き</th></tr><tr><td>1</td><td>1</td><td>10</td><td>3</td><td>3番へ</td></tr><tr><td>2</td><td>3</td><td>20</td><td>2</td><td>2番へ</td></tr><tr><td>3</td><td>2</td><td>30</td><td>4</td><td>4番へ</td></tr><tr><td>4</td><td>4</td><td>40</td><td>未定義</td><td>ここで終わり</td></tr></table><p>結果は {10, 20, 30, 40} となり、図 2 と同じです。</p><p>i は「何回目か」を数えているだけで、場所を表してはいません。</p>",
+ "explanation": "<p>終わりかどうかの判断にも、次の場所を決めるのにも、pointerList[p] を使います。宝探しのメモと同じです。箱を開けると、品物（dataList）と「次は何番の箱」というメモ（pointerList）が入っています。メモが空なら終わり、書いてあれば次の箱へ進みます。</p><table><tr><th>i</th><th>p</th><th>追加する値</th><th>pointerList[p]</th><th>動き</th></tr><tr><td>1</td><td>1</td><td>10</td><td>3</td><td>3番へ</td></tr><tr><td>2</td><td>3</td><td>20</td><td>2</td><td>2番へ</td></tr><tr><td>3</td><td>2</td><td>30</td><td>4</td><td>4番へ</td></tr><tr><td>4</td><td>4</td><td>40</td><td>未定義</td><td>ここで終わり</td></tr></table><p>結果は {10, 20, 30, 40} となり、図 2 と同じです。</p><p>i は「何回目か」を数えているだけで、場所を表してはいません。</p>",
  "wrongReasons": [
   "値の有無で終わりを判断し、次の場所に回数の i を使っています。10, 10, 30, 20, 40 と、おかしな並びになります。",
   "b は合っています。a が dataList[p] だと、40 には値があるので終わりません。次の p が未定義になり、値を取り出せなくなります。",

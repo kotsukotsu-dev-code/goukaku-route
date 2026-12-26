@@ -152,6 +152,8 @@ window.FE = window.FE || {};
     finish: "M10.5 4.5h-5v15h5M10 12h9.5M15.5 8l4 4-4 4",
     submit: "M4.5 12.5l5 5 10-11",
     back: "M19.5 12h-14M11 6l-6 6 6 6",
+    prev: "M14.5 5.5L8 12l6.5 6.5",
+    next: "M9.5 5.5L16 12l-6.5 6.5",
   };
   FE.uiIcon = (name) => `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI[name]}"/></svg>`;
   FE.icon = (name) => `<svg class="il-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[name]}"/></svg>`;

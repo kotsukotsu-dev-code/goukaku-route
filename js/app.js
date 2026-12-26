@@ -722,7 +722,7 @@
     showProgress();
     $(".columns").classList.remove("solo");
     if (FE.isSplit(q)) {
-      // 右側に出していた選択肢を、正誤と理由を付けて問題の下へ戻し、見える所まで動かす
+      // 離して置いていた選択肢を、正誤と理由を付けて問題の下へ戻し、見える所まで動かす
       $(".question").innerHTML = FE.questionHtml(q, order, chosen, true);
     } else {
       $(".choices").innerHTML = FE.choicesHtml(q, order, chosen, true);
@@ -739,7 +739,7 @@
       ${FE.explanationHtml(q, order)}`;
     FE.bindUnsure(answer, result, (isOn) => save(() => FE.storage.setUnsure(q.id, at, isOn)));
     answer.scrollTop = 0;
-    if (isPhone) FE.view.showJudged(app, topOf() - from);
+    if (isPhone) FE.view.showJudged(app, FE.isSplit(q) ? 0 : topOf() - from);
     $("[data-act=next]").addEventListener("click", next);
     focusMain();
   }

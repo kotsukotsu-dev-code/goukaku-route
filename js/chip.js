@@ -87,7 +87,8 @@ window.FE = window.FE || {};
     }
     if (today > 0) return { mood: "happy", text: `${done}その調子です！` };
     if (isAtRisk) return { mood: "normal", text: "学習記録を消えにくくする方法があります。画面の下のほうの案内を見てくださいね。" };
-    return { mood: "normal", text: "今日はどのマスに進みますか？ 迷ったら「すべての分野」がおすすめです。" };
+    if (goals[0].goal === null) return { mood: "normal", text: "今日はどのマスに進みますか？ 迷ったら「すべての分野」がおすすめです。" };
+    return { mood: "normal", text: `今日の目標は、${goals.map((g) => `科目${g.exam} ${g.goal}問`).join("と")}です。「学習を始める」を押すと、続けて出します。` };
   };
 
   // 結果画面のせりふ

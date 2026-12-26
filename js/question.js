@@ -42,9 +42,22 @@ window.FE = window.FE || {};
     }).join("");
   };
 
-  // PC版の科目Bは、解く間だけ選択肢を右側に出す（プログラムと選択肢を一度に見られるようにするため）
-  FE.isSplit = (q) => q.exam === "B" && !FE.view.isPhone();
-  FE.picksHtml = (q, order, chosen) => `<h2>答えを選ぶ</h2><ol class="choices">${FE.choicesHtml(q, order, chosen, false)}</ol>`;
+  // 科目Bは、解く間だけ選択肢を問題から離して置く（プログラムと選択肢を一度に見られるようにするため）。
+  // PC版は右側に並べ、スマホ版は画面の下から引き出す（開け閉めは js/view.js）
+  FE.isSplit = (q) => q.exam === "B";
+  // 全角12文字分までの短い選択肢なら、引き出しの中で2列に並べる
+  const isShort = (html) => html.replace(/<[^>]+>/g, "").replace(/&\w+;/g, " ").replace(/[^\x20-\x7e]/g, "xx").length <= 14 && !html.includes("<img");
+  FE.picksHtml = function (q, order, chosen) {
+    const choices = FE.choicesHtml(q, order, chosen, false);
+    if (!FE.view.isPhone()) return `<h2>答えを選ぶ</h2><ol class="choices">${choices}</ol>`;
+    return `<div class="drawer">
+        <div class="drawer-list" id="picks" hidden>
+          <p class="swipe" hidden>↑ 上下に動かせます ↓</p>
+          <ol class="choices${q.choices.every(isShort) ? " pair" : ""}">${choices}</ol>
+        </div>
+        <button type="button" data-act="drawer" aria-expanded="false" aria-controls="picks">答えを選ぶ</button>
+      </div>`;
+  };
 
   FE.questionHtml = (q, order, chosen, isJudged) => `
       <p class="category">科目${q.exam}　${FE.categoryName(q.exam, q.category)}</p>

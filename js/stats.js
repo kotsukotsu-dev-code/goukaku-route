@@ -14,6 +14,10 @@ window.FE = window.FE || {};
   // 1000点満点に換算する。切り上げで600点に見えることがないよう、端数は切り捨てる
   const scoreOf = (correct, n) => (n === 0 ? null : Math.floor((correct * 1000) / n));
 
+  // 分野の得点。1、2問だけで「1000点」や「0点」と出ないよう、判定と同じ問題数がたまるまでは出さない
+  const fieldScore = (correct, n) => (n < MIN ? null : scoreOf(correct, n));
+  const axisOf = ({ correct, n }) => ({ correct, n, score: fieldScore(correct, n), left: Math.max(0, MIN - n) });
+
   const sum = (list) => {
     const correct = list.reduce((s, x) => s + x.correct, 0);
     const n = list.reduce((s, x) => s + x.n, 0);
@@ -43,14 +47,14 @@ window.FE = window.FE || {};
       const n = c.recent.length;
       return {
         no: c.no, major: c.major, name: c.name, total: c.total, solved: c.solved.size,
-        correct, n, score: scoreOf(correct, n), judge: judgeOf(correct, sure, n), left: Math.max(0, MIN - n),
+        correct, n, score: fieldScore(correct, n), judge: judgeOf(correct, sure, n), left: Math.max(0, MIN - n),
       };
     });
 
     // レーダーチャートの軸。科目Aは大分類、科目Bは分野そのもの
     const axes = exam === "A"
-      ? Object.entries(FE.MAJORS).map(([major, name]) => ({ name, ...sum(categories.filter((c) => c.major === Number(major))) }))
-      : categories.map((c) => ({ name: c.name, correct: c.correct, n: c.n, score: c.score }));
+      ? Object.entries(FE.MAJORS).map(([major, name]) => ({ name, ...axisOf(sum(categories.filter((c) => c.major === Number(major)))) }))
+      : categories.map((c) => ({ name: c.name, ...axisOf(c) }));
 
     const all = sum(categories);
     return {

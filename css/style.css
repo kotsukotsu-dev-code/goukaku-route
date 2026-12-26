@@ -68,9 +68,9 @@ button { cursor: pointer; }
 button:hover:enabled { border-color: var(--main); }
 button:disabled { opacity: 0.5; cursor: default; }
 /* 画面の移動や補助のボタンは、枠線を付けず、薄い墨色の面で見せる */
-:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .past td) > button:where(:not(.primary, [data-talk="play"], [aria-pressed="true"])) { background: var(--tone); border-color: transparent; font-weight: 600; }
-:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .past td) > button:where(:not(.primary, [data-talk="play"], [aria-pressed="true"])):hover:enabled { background: var(--tone-hover); border-color: transparent; }
-:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .past td) > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .drawer, .calendar header, .past td) > button:where(:not(.primary, [data-talk="play"], [aria-pressed="true"])) { background: var(--tone); border-color: transparent; font-weight: 600; }
+:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .drawer, .calendar header, .past td) > button:where(:not(.primary, [data-talk="play"], [aria-pressed="true"])):hover:enabled { background: var(--tone-hover); border-color: transparent; }
+:where(.top, .actions, .bar, .moves, .talk, .judged, .answer, .drawer, .calendar header, .past td) > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 /* まだ押せないものは、ボタンの形をやめて、ただの説明に見せる */
 :where(.top, .actions) > button:disabled { background: none; color: var(--sub); font-weight: normal; opacity: 1; }
 .ui-icon { flex: none; width: 20px; height: 20px; margin-left: -3px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -92,13 +92,12 @@ kbd {
   border-radius: 4px;
   font: 13px/20px var(--sans);
   text-align: center;
-  opacity: 0.75;
 }
 /* ボタンの中のキーの印は、枠線の箱を重ねず、薄い面にする */
-button kbd { border-color: transparent; background: rgb(255 255 255 / 0.75); font-weight: normal; opacity: 1; }
+button kbd { border-color: transparent; background: rgb(255 255 255 / 0.75); font-weight: normal; }
 :is(button.primary, [data-talk="play"]) kbd { background: rgb(255 255 255 / 0.18); }
 :is(.home, .done, .welcome, .mock-top) button.primary kbd { background: rgb(0 0 0 / 0.2); }
-.choice kbd { background: var(--soft); color: var(--sub); }
+.choice kbd { background: var(--soft); color: #3f4a54; }
 
 #notice {
   position: sticky;
@@ -373,6 +372,7 @@ label.cell:hover .pad { background: var(--soft); }
 .pick-date .chip-button { width: 110px; }
 .calendar header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .calendar h2 { font-size: 20px; }
+.calendar header button { width: 48px; padding: 0; }
 .week, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .week { color: var(--sub); font-size: 14px; }
 .days { grid-template-rows: repeat(6, 42px); }
@@ -572,7 +572,7 @@ button.choice:hover { background: #f4f6f8; }
 .wrong .mark { color: var(--wrong); }
 .reason { display: block; margin-top: 2px; color: var(--sub); font-size: 15px; line-height: 1.65; }
 
-.hint { color: var(--sub); }
+.hint { color: #3f4a54; }
 .verdict { font-size: 26px; font-weight: bold; line-height: 1.4; }
 .verdict span { margin-left: 12px; font-size: 16px; color: var(--ink); }
 .verdict.right { color: var(--right); }

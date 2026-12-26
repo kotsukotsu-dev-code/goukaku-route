@@ -28,7 +28,7 @@ html.phone {
   #notice { padding: 10px var(--side); font-size: 14px; line-height: 1.6; }
 
   /* 画面の下に貼り付ける帯 */
-  .start, .judged, .sheet .moves {
+  .start, .judged, .drawer, .sheet .moves {
     position: fixed;
     z-index: 3;
     left: 0;
@@ -175,7 +175,7 @@ html.phone {
   .report .fields { width: calc(100% + 12px); margin-inline: -6px; }
   .report .fields :is(td, th) { padding: 6px 3px; }
   .report .fields .name, .report .fields thead th:first-child, .report .fields thead th:nth-child(2) { padding-left: 6px; }
-  .report .fields thead th { font-size: 10.5px; }
+  .report .fields thead th { font-size: 12px; }
   /* 列の幅を決めておき、残りを分野名に使う。長い名前は折り返すので、枠の外へ出ない */
   .report .fields { table-layout: fixed; }
   .report .fields thead th:nth-last-child(1) { width: 90px; }
@@ -210,7 +210,7 @@ html.phone {
   @media (orientation: landscape) and (max-height: 500px) {
     .bar::after { display: none; }
     .bar > p:not(.progress) { order: 0; }
-    .start, .judged, .sheet .moves { padding-top: 5px; padding-bottom: calc(5px + var(--bottom)); }
+    .start, .judged, .drawer, .sheet .moves { padding-top: 5px; padding-bottom: calc(5px + var(--bottom)); }
     .start { grid-template-columns: auto 1fr auto; }
     .more { grid-column: 3; margin: 0; }
     .home { padding-bottom: calc(110px + var(--bottom)); }
@@ -236,6 +236,7 @@ html.phone {
   .body table.tight :is(td, th) { padding: 3px 4px; }
   .body table.split th { word-break: normal; }
   .code { padding: 10px 8px; font-size: 13px; }
+  .code.tight { font-size: 12px; }
   .swipe { margin: 10px 0 2px; color: var(--sub); font-size: 12px; text-align: right; }
   .swipe + * { margin-top: 0 !important; }
 
@@ -268,6 +269,36 @@ html.phone {
   .terms > div:last-child { padding-bottom: 0; border: 0; }
 
   .paused { left: 0; right: 0; z-index: 4; padding: 24px; font-size: 20px; text-align: center; }
+
+  /* ---------- 科目Bの選択肢の引き出し ---------- */
+
+  .drawer > button { width: 100%; min-height: 50px; font-weight: bold; }
+  .drawer > button:not(.primary):hover:enabled { background: var(--tone); } /* 指で押したあとに色を残さない */
+  .drawer-list { max-height: 42dvh; margin: 0 calc(var(--side) * -1) 10px; padding: 0 var(--side); overflow-y: auto; overscroll-behavior: contain; }
+  .drawer-list .swipe { margin: 0 0 6px; text-align: center; }
+  .drawer .choices { margin: 0; }
+  .drawer .choices.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .drawer .choices.pair li { margin: 0; }
+  .drawer .choices.pair .choice { height: 100%; }
+  .drawer li:last-child .choice { margin-bottom: 0; }
+  /* 開いている間も、問題の最後まで引き出しの上に出せるようにする */
+  .answer:has(> .drawer) { padding-bottom: calc(100px + var(--bottom)); }
+  .answer:has(> .drawer.open) { padding-bottom: calc(42dvh + 120px + var(--bottom)); }
+  /* 模試では、「前へ・見直す・次へ」の段の上に重ねる */
+  .picks { margin: 0; }
+  .sheet:has(.drawer) .moves { padding-top: 0; border: 0; box-shadow: none; }
+  .sheet .drawer { bottom: calc(60px + var(--bottom)); padding-bottom: 8px; }
+  .sheet:has(.drawer) { padding-bottom: calc(160px + var(--bottom)); }
+  .sheet:has(.drawer.open) { padding-bottom: calc(42dvh + 180px + var(--bottom)); }
+  @media (orientation: landscape) and (max-height: 500px) {
+    /* 横向きは高さが足りないので、開いたら左に問題、右に選択肢を並べる */
+    .drawer-list { position: fixed; top: 53px; bottom: calc(60px + var(--bottom)); left: 50%; right: 0; max-height: none; margin: 0; padding: 10px var(--side) 10px 12px; background: var(--panel); border-left: 1px solid var(--line); }
+    .columns:has(.drawer.open) > * { margin-right: 50%; }
+    .answer:has(> .drawer.open), .sheet:has(.drawer) { padding-bottom: calc(80px + var(--bottom)); }
+    /* 模試では「答えを選ぶ」と「前へ・見直す・次へ」を1段に並べる */
+    .sheet:has(.drawer) .moves { left: 50%; padding-top: 5px; padding-left: 4px; border-top: 1px solid var(--line); }
+    .sheet .drawer { bottom: 0; right: 50%; padding-right: 4px; padding-bottom: calc(5px + var(--bottom)); box-shadow: none; }
+  }
 
   /* ---------- 模試の解答画面 ---------- */
 
@@ -373,6 +404,6 @@ html.phone {
   .zoom { max-width: 100%; }
   .zoom.big { overflow-x: auto; }
   .zoom.big > :is(.figure, .il-svg) { width: var(--full); max-width: none !important; }
-  .enlarge { position: sticky; left: 0; display: block; min-height: 36px; margin: 6px auto 12px; padding: 2px 14px; color: var(--sub); font-size: 13px; }
+  .enlarge { position: sticky; left: 0; display: block; margin: 6px auto 12px; padding: 4px 18px; background: var(--tone); border-color: transparent; font-size: 14px; font-weight: 600; }
   .il-part .enlarge { margin-bottom: 0; }
 }
