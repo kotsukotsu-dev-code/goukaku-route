@@ -82,8 +82,9 @@ window.FE = window.FE || {};
   // ---------- 受験日のカレンダー ----------
 
   // current: 今の受験日（Date か null）、unsolved: まだ解いていない問題数、isPast: 前の受験日が過ぎたか
-  // onPick には "2027-02-20" の形の文字列か、未定なら "undecided" を渡す。onCancel があれば「もどる」を出す
-  FE.showDatePicker = function (app, { current, unsolved, isPast, onPick, onCancel }) {
+  // goalsFor(残り日数) は、その日を選んだときの科目ごとの目標 [{ exam, goal }]
+  // onPick には "2027-02-20" の形の文字列か、未定なら "undecided" を渡す。onCancel があれば「戻る」を出す
+  FE.showDatePicker = function (app, { current, unsolved, goalsFor, isPast, onPick, onCancel }) {
     const today = addDays(new Date(), 0);
     let chosen = current && current >= today ? current : null;
     let month = new Date((chosen || today).getFullYear(), (chosen || today).getMonth(), 1);
@@ -114,7 +115,7 @@ window.FE = window.FE || {};
       <div class="actions">
         <button type="button" class="primary" data-act="decide">この日に決める</button>
         <button type="button" data-act="undecided">まだ決めていない</button>
-        ${onCancel ? `<button type="button" data-act="cancel">もどる</button>` : ""}
+        ${onCancel ? `<button type="button" data-act="cancel">戻る</button>` : ""}
       </div>`;
     const $ = (selector) => app.querySelector(selector);
 
@@ -139,7 +140,10 @@ window.FE = window.FE || {};
       const left = FE.daysBetween(today, d);
       let text = `<strong>${FE.formatDate(d)}</strong><br>`;
       text += left === 0 ? "今日が本番ですね。応援しています！" : `あと${left}日です。`;
-      if (left > 0 && unsolved > 0) text += `1日${Math.ceil(unsolved / left)}問ずつ解くと、残りの${unsolved}問をひと回りできます。`;
+      if (left > 0 && unsolved > 0) {
+        const goals = goalsFor(left).map(({ exam, goal }) => `科目A ${goal}問`.replace("A", exam)).join("・");
+        text += `今日の目標は${goals}です。毎日続けると、残りの${unsolved}問を${FE.goalEnd(left)}に解き終えられます。`;
+      }
       if (toText(d) > FE.SYLLABUS_END) {
         text += `<br>この日は${FE.formatDate(FE.parseDate(FE.SYLLABUS_END))}より後なので、試験の制度が変わっています。このツールの分野の分け方は、変わる前のものです。`;
       }

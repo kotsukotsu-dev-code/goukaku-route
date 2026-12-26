@@ -89,17 +89,53 @@ window.FE = window.FE || {};
     box.style.fontSize = "";
   }
 
+  // PC版で、幅の狭い画面のときに図の言葉が箱からはみ出すなら、その箱の字を少し縮める。
+  // それでも入らなければ、言葉の途中での改行を許す
+  function fitBoxes(app) {
+    for (const box of app.querySelectorAll(".illust :is(.il-box, .il-nest, .il-num, .il-layer, .il-table, .il-arrow)")) {
+      const texts = box.querySelectorAll("b, span, small, em, th, td");
+      for (const t of texts) t.style.fontSize = "";
+      box.style.overflowWrap = "";
+      const isOver = () => box.scrollWidth > box.clientWidth + 1 || (box.matches(".il-table") && box.offsetWidth > box.parentElement.clientWidth + 1);
+      if (!isOver()) continue;
+      const sizes = [...texts].map((t) => parseFloat(getComputedStyle(t).fontSize));
+      for (const rate of [0.95, 0.9, 0.85]) {
+        texts.forEach((t, i) => { t.style.fontSize = `${Math.max(sizes[i] * rate, 11)}px`; });
+        if (!isOver()) break;
+      }
+      if (isOver()) box.style.overflowWrap = "anywhere";
+    }
+  }
+
+  // 答えたあと、画面の外にある解説へ移るボタン。解説を見ている間は、問題へ戻るボタンになる
+  const barHeight = (app) => app.querySelector(".bar").getBoundingClientRect().height;
+  const isAtAnswer = (app) => app.querySelector(".answer").getBoundingClientRect().top < window.innerHeight / 2;
+  function jumpTo(app) {
+    const top = isAtAnswer(app) ? 0 : app.querySelector(".answer").getBoundingClientRect().top + window.scrollY - barHeight(app);
+    const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: isCalm ? "auto" : "smooth" });
+  }
+  function nameJump(app) {
+    const button = app.querySelector("[data-act=jump]");
+    const name = button && (isAtAnswer(app) ? "問題へ" : "解説へ");
+    if (button && button.textContent !== name) button.textContent = name;
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const app = document.getElementById("app");
     const mark = () => {
-      if (!FE.view.isPhone()) return;
+      if (!FE.view.isPhone()) return fitBoxes(app);
       markPhrases(app);
       markWide(app);
       markSmall(app);
     };
     new MutationObserver(mark).observe(app, { childList: true, subtree: true });
+    if (!isPhone) window.addEventListener("resize", () => fitBoxes(app));
+    if (isPhone) window.addEventListener("scroll", () => nameJump(app), { passive: true });
     app.addEventListener("load", mark, true); // 図の画像は、読み込みが終わるまで大きさが分からない
     app.addEventListener("click", (e) => {
+      const jump = e.target.closest("[data-act=jump]");
+      if (jump) return jumpTo(app);
       const button = e.target.closest(".enlarge");
       if (!button) return;
       const isBig = button.parentElement.classList.toggle("big");

@@ -94,11 +94,11 @@ FE.addQuestions([
   "a：maxNum ＋ 1，b：i ÷ j の商 が 1 と等しくない"
  ],
  "answer": 0,
- "explanation": "<p>「maxNum 以下」を調べるので a は maxNum、「割り切れたら素数ではない」ので b は「余りが 0 と等しい」です。</p><p>素数とは、1 と自分でしか割り切れない 2 以上の整数です。2、3、5、7 などがあります。</p><p>divideFlag は「割れたら false に倒す旗」だと考えてください。最後まで立ったままなら素数です。</p><table><tr><th>i</th><th>試す j</th><th>余り</th><th>divideFlag</th><th>素数か</th></tr><tr><td>2</td><td>なし</td><td>－</td><td>true</td><td>素数</td></tr><tr><td>3</td><td>なし</td><td>－</td><td>true</td><td>素数</td></tr><tr><td>4</td><td>2</td><td>4 ÷ 2 の余り 0</td><td>false</td><td>違う</td></tr><tr><td>5</td><td>2</td><td>5 ÷ 2 の余り 1</td><td>true</td><td>素数</td></tr><tr><td>9</td><td>2，3</td><td>1，0</td><td>false</td><td>違う</td></tr></table><p>j を平方根までしか調べないのは、それで足りるからです。たとえば 12 ＝ 2 × 6 のように、割れる数は必ず「小さいほう」と「大きいほう」の組になります。小さいほうだけ探せば見つかります。</p>",
+ "explanation": "<p>「maxNum 以下」を調べるので a は maxNum、「割り切れたら素数ではない」ので b は「余りが 0 と等しい」です。</p><p>素数とは、1 と自分でしか割り切れない 2 以上の整数です。2、3、5、7 などがあります。</p><p>divideFlag は「割れたら false に倒す旗」だと考えてください。最後まで立ったままなら素数です。</p><table><tr><th>i</th><th>試す j</th><th>余り</th><th>divideFlag</th><th>素数か</th></tr><tr><td>2</td><td>なし</td><td>－</td><td>true</td><td>素数</td></tr><tr><td>3</td><td>なし</td><td>－</td><td>true</td><td>素数</td></tr><tr><td>4</td><td>2</td><td>4 ÷ 2 の余り 0</td><td>false</td><td>違う</td></tr><tr><td>5</td><td>2</td><td>5 ÷ 2 の余り 1</td><td>true</td><td>素数</td></tr><tr><td>9</td><td>2，3</td><td>1，0</td><td>false</td><td>違う</td></tr></table><p>j を平方根までしか調べないのは、それで足りるからです。例えば 12 ＝ 2 × 6 のように、割れる数は必ず「小さいほう」と「大きいほう」の組になります。小さいほうだけ探せば見つかります。</p>",
  "wrongReasons": [
   null,
   "b が違います。5 ÷ 2 の商は 2 で、1 ではありません。すると 5 まで「素数ではない」とされてしまいます。割り切れるかどうかは、商ではなく余りで調べます。",
-  "a が違います。maxNum ＋ 1 まで調べると、範囲の外の数が入ることがあります。たとえば maxNum が 4 のとき、5 が混ざります。",
+  "a が違います。maxNum ＋ 1 まで調べると、範囲の外の数が入ることがあります。例えば maxNum が 4 のとき、5 が混ざります。",
   "a も b も違います。範囲が1つ多く、割り切れたかどうかも正しく調べられません。"
  ],
  "terms": [
@@ -328,7 +328,7 @@ FE.addQuestions([
   },
   {
    "word": "暫定の最大値",
-   "meaning": "これまでで一番大きい値を取っておき、超えたら入れ替える書き方です。"
+   "meaning": "これまででいちばん大きい値を取っておき、超えたら入れ替える書き方です。"
   },
   {
    "word": "境界の確認",
@@ -410,7 +410,7 @@ FE.addQuestions([
  "terms": [
   {
    "word": "暫定の最大値",
-   "meaning": "これまでで一番大きい値を取っておき、超えたら入れ替える書き方です。"
+   "meaning": "これまででいちばん大きい値を取っておき、超えたら入れ替える書き方です。"
   },
   {
    "word": "代入の順番",
@@ -483,7 +483,7 @@ FE.addQuestions([
   "5"
  ],
  "answer": 2,
- "explanation": "<p>1 と 3 が2回ずつで並びますが、条件が「≧」なので、後から調べる 3 が残ります。</p><p>前半のループで、値ごとの個数を数えます。count[data[i]] は「data[i] という値の箱に1個入れる」という書き方です。投票箱に票を入れる作業に似ています。</p><table><tr><th>値</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>count</td><td>2</td><td>1</td><td>2</td><td>0</td><td>1</td></tr></table><p>後半のループで、一番票の多い値を探します。</p><table><tr><th>i</th><th>count[i]</th><th>count[best]</th><th>≧？</th><th>best</th></tr><tr><td>2</td><td>1</td><td>2</td><td>いいえ</td><td>1</td></tr><tr><td>3</td><td>2</td><td>2</td><td>はい</td><td>3</td></tr><tr><td>4</td><td>0</td><td>2</td><td>いいえ</td><td>3</td></tr><tr><td>5</td><td>1</td><td>2</td><td>いいえ</td><td>3</td></tr></table><p>「＞」と「≧」の違いは、同点のときにだけ表れます。問題を解くときは、必ず確かめましょう。</p>",
+ "explanation": "<p>1 と 3 が2回ずつで並びますが、条件が「≧」なので、後から調べる 3 が残ります。</p><p>前半のループで、値ごとの個数を数えます。count[data[i]] は「data[i] という値の箱に1個入れる」という書き方です。投票箱に票を入れる作業に似ています。</p><table><tr><th>値</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>count</td><td>2</td><td>1</td><td>2</td><td>0</td><td>1</td></tr></table><p>後半のループで、いちばん票の多い値を探します。</p><table><tr><th>i</th><th>count[i]</th><th>count[best]</th><th>≧？</th><th>best</th></tr><tr><td>2</td><td>1</td><td>2</td><td>いいえ</td><td>1</td></tr><tr><td>3</td><td>2</td><td>2</td><td>はい</td><td>3</td></tr><tr><td>4</td><td>0</td><td>2</td><td>いいえ</td><td>3</td></tr><tr><td>5</td><td>1</td><td>2</td><td>いいえ</td><td>3</td></tr></table><p>「＞」と「≧」の違いは、同点のときにだけ表れます。問題を解くときは、必ず確かめましょう。</p>",
  "wrongReasons": [
   "比較が「＞」だった場合の答えです。このプログラムは「≧」なので、同じ個数なら後の値に置き換わります。",
   "値ではなく、最も多く現れた個数（2個）を答えています。",

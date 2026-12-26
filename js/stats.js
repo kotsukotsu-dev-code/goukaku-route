@@ -7,8 +7,9 @@ window.FE = window.FE || {};
   const MIN = 5; // これより少ない分野は判定しない
   const ENOUGH = { A: 60, B: 20 }; // 全体の得点を合否の目安に使える問題数（本番と同じ数）
 
-  const judgeOf = (correct, n) =>
-    n < MIN ? "few" : correct * 10 < n * 6 ? "weak" : correct * 10 >= n * 8 ? "strong" : "normal";
+  // sure は、正解のうち「自信なし」の印がないもの。まぐれの正解で「得意」にならないようにする
+  const judgeOf = (correct, sure, n) =>
+    n < MIN ? "few" : correct * 10 < n * 6 ? "weak" : sure * 10 >= n * 8 ? "strong" : "normal";
 
   // 1000点満点に換算する。切り上げで600点に見えることがないよう、端数は切り捨てる
   const scoreOf = (correct, n) => (n === 0 ? null : Math.floor((correct * 1000) / n));
@@ -28,20 +29,21 @@ window.FE = window.FE || {};
       categoryOf.set(q.id, byNo.get(q.category));
       byNo.get(q.category).total++;
     }
-    for (const [id, , correct] of answers) {
+    for (const [id, , correct, , unsure] of answers) {
       const c = categoryOf.get(id);
       if (!c) continue;
       c.solved.add(id);
-      c.recent.push(correct);
+      c.recent.push({ correct, sure: correct && !unsure ? 1 : 0 });
       if (c.recent.length > RECENT) c.recent.shift();
     }
 
     const categories = [...byNo.values()].map((c) => {
-      const correct = c.recent.reduce((s, x) => s + x, 0);
+      const correct = c.recent.reduce((s, x) => s + x.correct, 0);
+      const sure = c.recent.reduce((s, x) => s + x.sure, 0);
       const n = c.recent.length;
       return {
         no: c.no, major: c.major, name: c.name, total: c.total, solved: c.solved.size,
-        correct, n, score: scoreOf(correct, n), judge: judgeOf(correct, n), left: Math.max(0, MIN - n),
+        correct, n, score: scoreOf(correct, n), judge: judgeOf(correct, sure, n), left: Math.max(0, MIN - n),
       };
     });
 

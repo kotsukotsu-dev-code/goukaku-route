@@ -42,11 +42,15 @@ window.FE = window.FE || {};
     }).join("");
   };
 
+  // PC版の科目Bは、解く間だけ選択肢を右側に出す（プログラムと選択肢を一度に見られるようにするため）
+  FE.isSplit = (q) => q.exam === "B" && !FE.view.isPhone();
+  FE.picksHtml = (q, order, chosen) => `<h2>答えを選ぶ</h2><ol class="choices">${FE.choicesHtml(q, order, chosen, false)}</ol>`;
+
   FE.questionHtml = (q, order, chosen, isJudged) => `
       <p class="category">科目${q.exam}　${FE.categoryName(q.exam, q.category)}</p>
       <div class="body">${q.question}</div>
       ${q.figure ? `<div><img class="figure" src="${q.figure}" alt="問題の図"></div>` : ""}
-      <ol class="choices">${FE.choicesHtml(q, order, chosen, isJudged)}</ol>
+      ${FE.isSplit(q) && !isJudged ? "" : `<ol class="choices">${FE.choicesHtml(q, order, chosen, isJudged)}</ol>`}
       <p class="source">出典：${q.sources.join("、")}${q.modified ? "（一部改変）" : ""}　※選択肢の順番は毎回変わります</p>`;
 
   FE.explanationHtml = (q, order) => `
@@ -56,6 +60,41 @@ window.FE = window.FE || {};
       <div class="body">${relabel(q.explanation, order)}</div>
       <h2>関連用語</h2>
       <dl class="terms">${q.terms.map((t) => `<dt>${t.word}</dt><dd>${t.meaning}</dd>`).join("")}</dl>`;
+
+  // 正解したときに出す「自信なし」のボタン。押すと復習に回す
+  const unsureLabel = (isOn) => (isOn ? "✓ 復習に回します" : "自信なし（復習に回す）");
+  FE.unsureHtml = (isOn) => `<button type="button" class="unsure" data-act="unsure" aria-pressed="${isOn}"><span>${unsureLabel(isOn)}</span> <kbd>R</kbd></button>`;
+  // item は { unsure }。押すたびに切り替え、change で記録する
+  FE.bindUnsure = function (box, item, change) {
+    box.querySelector("[data-act=unsure]")?.addEventListener("click", (e) => {
+      const button = e.currentTarget;
+      item.unsure = !item.unsure;
+      change(item.unsure);
+      button.setAttribute("aria-pressed", item.unsure);
+      button.querySelector("span").textContent = unsureLabel(item.unsure);
+      if (e.detail > 0) button.blur(); // マウスで押したあとも、Enter で次の問題へ進めるようにする
+    });
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "KeyR" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    const button = document.querySelector("[data-act=unsure]");
+    if (!button || button.closest("[inert]")) return;
+    e.preventDefault();
+    button.click();
+  });
+
+  // 判定と、次へ進むボタン。moves は進むボタンの HTML
+  // スマホ版は画面の下に固定するので、解説へ移るボタンを足し、「自信なし」は解説の上に置く
+  FE.judgedHtml = function (q, order, { chosen, correct, unsure }, moves) {
+    const isPhone = FE.view.isPhone();
+    const button = correct ? FE.unsureHtml(Boolean(unsure)) : "";
+    return `<div class="judged">
+        <p class="verdict ${correct ? "right" : "wrong"}">${correct ? "○ 正解" : chosen === null ? "－ 答えなかった問題" : "× 不正解"}
+          <span>答えは「${FE.answerLabel(q, order)}」</span></p>
+        ${isPhone ? `<button type="button" data-act="jump">解説へ</button>` : ""}
+        ${moves}${isPhone ? "" : button}
+      </div>${isPhone ? button : ""}`;
+  };
 
   // 押された数字キーが、画面で何番目の選択肢か（1→0、…、9→8、0→9）。数字キーでなければ null
   FE.placeOfKey = function (e) {

@@ -100,6 +100,29 @@ window.FE = window.FE || {};
       </section>`;
   };
 
+  // 問題ごとの○×。results は { correct, chosen, unsure } の並び。番号を押したときの動きは、呼ぶ側で付ける
+  FE.eachHtml = function (results) {
+    const stateOf = (r) => (r.chosen === null ? ["－", "empty", "答えなかった"] : !r.correct ? ["×", "wrong", "不正解"]
+      : r.unsure ? ["△", "unsure", "正解（自信なし）"] : ["○", "right", "正解"]);
+    const isUnsure = results.some((r) => r.unsure);
+    const isEmpty = results.some((r) => r.chosen === null);
+    return `<section class="panel each">
+          <h2>問題ごとの結果</h2>
+          <div class="numbers">${results.map((r, i) => {
+            const [mark, state, name] = stateOf(r);
+            return `<button type="button" data-index="${i}" class="${state}" aria-label="問${i + 1}　${name}">${i + 1}<b>${mark}</b></button>`;
+          }).join("")}</div>
+          <p class="note">番号を押すと、その問題の解説が開きます。${parts(["○ 正解　", "× 不正解　", isUnsure ? "△ 自信なしの正解　" : "", isEmpty ? "－ 答えなかった" : ""])}</p>
+        </section>`;
+  };
+
+  // 見直す問題（間違えた・答えなかった・自信なし）と、ボタンの言葉。なければ全部を見る
+  FE.toReview = function (results) {
+    const list = results.filter((r) => !r.correct || r.unsure);
+    const name = list.length === 0 ? "解説を見る" : list.some((r) => r.unsure) ? `${list.length}問を見直す` : `間違えた${list.length}問を見直す`;
+    return { list: list.length > 0 ? list : results, name };
+  };
+
   FE.reportHtml = function (exam, stats, now) {
     const { total } = stats;
     const verdict = total.n === 0 ? "まだ解いていません"
@@ -115,7 +138,7 @@ window.FE = window.FE || {};
       <section class="panel">
         <h2>分野別の成績</h2>
         ${table(exam, stats.categories, now)}
-        <p class="note">▲ 苦手は60%未満、◎ 得意は80%以上です。5問以上解いた分野を判定します。</p>
+        <p class="note">▲ 苦手は60%未満、◎ 得意は80%以上です。5問以上解いた分野を判定します。「自信なし」の正解は、得意の判定には数えません。</p>
       </section>
     </div>`;
   };

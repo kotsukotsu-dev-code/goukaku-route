@@ -51,7 +51,9 @@ window.FE = window.FE || {};
     const labels = items.filter((t) => /^[><=+#]/.test(t)).map((t) => t.slice(1));
     const isLong = boxes.length > 2 && boxes.reduce((s, t) => s + textWidth(t) + 20, 0)
       + (boxes.length - 1) * 34 + labels.reduce((s, t) => s + Math.max(0, widthOf(t, 12) - 20), 0) > 340;
-    return `<div class="${cls("il-flow", isLong && "long")}">${out.join("")}</div>`;
+    // アイコン付きの箱が並ぶときは、アイコンの高さをそろえるため上から詰める
+    const isTop = boxes.filter((t) => parse(t).icon).length > 1;
+    return `<div class="${cls("il-flow", isLong && "long", isTop && "tops")}">${out.join("")}</div>`;
   }
 
   function cards(...items) {
@@ -198,7 +200,18 @@ window.FE = window.FE || {};
     if (!lines.length && !p.icon) [w, h, shape] = [14, 14, "circle"];
     if (shape === "diamond") [w, h] = [widest * 1.45 + 24, tall * 1.7 + 18];
     if (shape === "none") [w, h] = [Math.max(widest + 6, p.icon ? 38 : 0), tall + 4];
-    return { id, x, y, w, h, shape, state: p.state, icon: p.icon, lines, hasTitle: !!p.title, tall };
+    return { id, x, y, w, h, shape, state: p.state, icon: p.icon, lines, hasTitle: !!p.title, tall, off: 0 };
+  }
+
+  // 同じ段に並ぶ、枠のないアイコンの上端をそろえる。文字の行数が違っても、絵の高さがずれないようにする。
+  // 動かすのは絵と文字だけ（off）。線は元の高さ y を通すので、傾かない
+  function alignRows(list) {
+    const rows = new Map();
+    for (const n of list) if (n.icon && n.shape === "none") rows.set(n.y, [...(rows.get(n.y) || []), n]);
+    for (const row of rows.values()) {
+      const tallest = Math.max(...row.map((n) => n.tall));
+      for (const n of row) n.off = (n.tall - tallest) / 2;
+    }
   }
 
   function drawNode(n) {
@@ -209,7 +222,7 @@ window.FE = window.FE || {};
       diamond: `<path d="M${n.x} ${n.y - n.h / 2}L${n.x + n.w / 2} ${n.y}L${n.x} ${n.y + n.h / 2}L${n.x - n.w / 2} ${n.y}z"/>`,
       none: "",
     }[n.shape];
-    let y = n.y - n.tall / 2;
+    let y = n.y + n.off - n.tall / 2;
     let body = "";
     if (n.icon) {
       body += `<g transform="translate(${n.x - 15} ${y}) scale(1.25)"><path class="il-icon" d="${FE.ICONS[n.icon]}"/></g>`;
@@ -229,12 +242,13 @@ window.FE = window.FE || {};
     let t;
     if (n.shape === "circle") t = n.w / 2 / d;
     else if (n.shape === "diamond") t = 1 / (Math.abs(dx) / (n.w / 2) + Math.abs(dy) / (n.h / 2));
-    else t = Math.min(dx ? (n.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (n.h / 2 + gap) / Math.abs(dy) : Infinity);
+    else t = Math.min(dx ? (n.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (n.h / 2 + gap + Math.sign(dy) * n.off) / Math.abs(dy) : Infinity);
     return [n.x + dx * t, n.y + dy * t];
   }
 
   // 線は "a>b|言葉"。"-" は矢印なし、"<>" は両向き。前に付ける印は * 注目、! だめ、. 点線、~ 曲げる（2つで逆向き）
-  function drawEdge(text, nodes) {
+  // isTree なら a が親、b が子。枠のない項目では、親は真下、子は真上の中央に線を付ける
+  function drawEdge(text, nodes, isTree) {
     const m = /^([*!.~]*)(\w+)(<>|>|-)(\w+)(?:\|(.*))?$/.exec(text);
     const a = nodes[m[2]], b = nodes[m[4]];
     const bend = (m[1].match(/~/g) || []).length;
@@ -248,7 +262,14 @@ window.FE = window.FE || {};
       const r = hasTip ? 6 / (Math.hypot(cx - x, cy - y) || 1) : 0;
       return [x + (cx - x) * r, y + (cy - y) * r];
     };
-    const p = back(a, m[3] === "<>"), q = back(b, m[3] !== "-");
+    let p = back(a, m[3] === "<>"), q = back(b, m[3] !== "-");
+    if (isTree) {
+      const foot = [a.x, a.y + a.off + a.h / 2 + 3], top = [b.x, b.y + b.off - b.h / 2 - 3];
+      const isBareA = a.shape === "none", isBareB = b.shape === "none";
+      const to = isBareB ? top : [b.x, b.y];
+      p = isBareA ? foot : rim(a, to[0] - a.x, to[1] - a.y);
+      q = isBareB ? top : rim(b, p[0] - b.x, p[1] - b.y);
+    }
     const state = m[1].includes("*") ? "on" : m[1].includes("!") ? "ng" : "";
     const ends = `${m[3] !== "-" ? ` marker-end="url(#il-tip${state && "-" + state})"` : ""}${m[3] === "<>" ? ` marker-start="url(#il-tip${state && "-" + state})"` : ""}`;
     const line = `<path class="${cls("il-edge", state, m[1].includes(".") && "dash")}" d="M${p.map(round)}${bend ? `Q${round(cx)},${round(cy)} ` : "L"}${q.map(round)}"${ends}/>`;
@@ -262,12 +283,13 @@ window.FE = window.FE || {};
     `<marker id="il-tip${s && "-" + s}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="${cls("il-tip", s)}" d="M0 0L10 5L0 10z"/></marker>`).join("");
 
   // 点は [名前, 横, 縦, "文字"]、線は drawEdge を見る
-  function graph(points, edges = []) {
+  function graph(points, edges = [], isTree = false) {
     const list = points.map(makeNode);
+    alignRows(list);
     const nodes = Object.fromEntries(list.map((n) => [n.id, n]));
-    const drawn = edges.map((e) => drawEdge(e, nodes));
+    const drawn = edges.map((e) => drawEdge(e, nodes, isTree));
     const labels = drawn.map((e) => e.label).filter(Boolean);
-    const sides = [...list, ...drawn.map((e) => e.middle), ...labels.map((l) => ({ ...l, h: 18 }))];
+    const sides = [...list.map((n) => ({ ...n, y: n.y + n.off })), ...drawn.map((e) => e.middle), ...labels.map((l) => ({ ...l, h: 18 }))];
     const x0 = Math.min(...sides.map((n) => n.x - n.w / 2)) - 4, x1 = Math.max(...sides.map((n) => n.x + n.w / 2)) + 4;
     const y0 = Math.min(...sides.map((n) => n.y - n.h / 2)) - 4, y1 = Math.max(...sides.map((n) => n.y + n.h / 2)) + 4;
     return svg([x0, y0, x1 - x0, y1 - y0], `<defs>${TIPS}</defs>${drawn.map((e) => e.line).join("")}${list.map(drawNode).join("")}${labels.map((l) => l.html).join("")}`);
@@ -312,7 +334,7 @@ window.FE = window.FE || {};
       return { width, point, kids: real, edge: edge.replace("*", ""), flag: edge.startsWith("*") ? "*" : "" };
     }
     place(root, 0, 0);
-    return graph(points, edges);
+    return graph(points, edges, true);
   }
 
   // 輪になってくり返す流れ

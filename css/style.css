@@ -58,6 +58,9 @@ button, select {
   border-radius: 10px;
   padding: 6px 16px;
 }
+/* ボタンの大きさは、ふつう（高さ42px）、画面の主なボタン（50px）、「学習を始める」の3段階にそろえる */
+button { min-height: 42px; }
+:is(.past, .numbers) button, button.link { min-height: 0; }
 button { cursor: pointer; }
 button:hover:enabled { border-color: var(--main); }
 button:disabled { opacity: 0.5; cursor: default; }
@@ -108,9 +111,6 @@ kbd {
 .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .top h1 { margin-right: auto; }
 
-.mock-button { background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
-.mock-button:hover:enabled { background: var(--main-hover); }
-
 .stats { display: flex; gap: 14px 40px; flex-wrap: wrap; }
 .stats dt { color: var(--sub); font-size: 14px; }
 .stats dd { font-size: 28px; font-weight: bold; line-height: 1.35; }
@@ -137,10 +137,18 @@ kbd {
 /* あいさつと、これまでの数字 */
 .hello { display: grid; grid-template-columns: minmax(320px, 1fr) auto; column-gap: 40px; align-items: center; margin-bottom: 14px; }
 .hello .guide { grid-row: 1 / 3; }
-.hello .stats { flex-wrap: nowrap; gap: 32px; align-items: flex-end; justify-content: flex-end; }
+.hello .stats { flex-wrap: nowrap; gap: 28px; align-items: flex-end; justify-content: flex-end; }
 .hello .stats dt { font-size: 13px; }
 .hello .stats dd { font-size: 30px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 .hello .stats small { font-family: var(--sans); font-size: 13px; color: var(--sub); }
+/* 今日の目標。科目AとBを横に並べる */
+.quota { display: grid; grid-template-columns: auto auto; column-gap: 16px; }
+.quota dt { grid-column: 1 / -1; }
+.quota .per span:first-child { display: none; } /* 幅が足りないので、A・B とだけ書く */
+.quota .per span { margin-right: 6px; color: var(--sub); font: 600 15px/1 var(--sans); }
+.quota .per b { font-weight: inherit; }
+.quota .met :is(b, small) { color: var(--right); }
+.quota .gauge { display: none; } /* 目標までの棒は、スマホ版でだけ出す */
 .hello .until dd { font-size: 46px; line-height: 0.95; color: var(--go); }
 .dates { display: flex; justify-content: flex-end; gap: 4px 24px; font-size: 13px; color: var(--sub); }
 .dates .link { margin: 0 0 0 4px; font-size: 13px; }
@@ -254,7 +262,30 @@ label.cell:hover .pad { background: var(--soft); }
 .count label { padding: 5px 14px; border-radius: 99px; font-size: 14px; }
 .count label:has(:checked) { background: var(--panel); font-weight: 600; }
 .start .primary { padding: 15px; border-radius: 16px; font-size: 20px; }
+/* 模試と成績。開始ボタンのすぐ下に、控えめな大きさで並べる */
+.more { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.more button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 15px; line-height: 1.4; background: var(--main); border-color: var(--main); color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
+/* 出題のボタンを1列に入れるため、幅が足りないときは副題を省く */
+@media (min-width: 961px) and (max-width: 1260px) { .course-B legend small { display: none; } }
+@media (max-width: 1240px) {
+  .more button { padding: 6px 12px; font-size: 14px; }
+  .more .exam { display: none; }
+}
+.more button:hover:enabled { background: var(--main-hover); }
+.more svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
+.sync { margin-top: 16px; }
+.sync h2 { font-size: 18px; }
+.sync .login { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-top: 10px; }
+.sync label { display: grid; gap: 4px; flex: 0 1 300px; color: var(--sub); font-size: 14px; }
+.sync input { width: 100%; padding: 9px 12px; border: 1px solid #b9c5cc; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.sync .row { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 10px; }
+.sync button:not(.link) { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 20px; background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
+.sync button:not(.link):hover { background: var(--main-hover); }
+.sync button:disabled { opacity: 0.5; }
+.sync button svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sync .status { margin-top: 8px; color: var(--sub); }
+.sync .status:empty { display: none; }
 .backup { margin-top: 16px; }
 .backup dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; margin-top: 10px; }
 .backup dt button {
@@ -262,7 +293,8 @@ label.cell:hover .pad { background: var(--soft); }
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 20px;
+  min-height: 50px;
+  padding: 6px 20px;
   background: var(--main);
   border-color: var(--main);
   color: #fff;
@@ -283,7 +315,7 @@ label.cell:hover .pad { background: var(--soft); }
 .traces text { fill: var(--ink); font-size: 21px; font-weight: 600; }
 .welcome h1 { font-size: 52px; font-weight: 800; letter-spacing: 0.06em; }
 .welcome > p { margin: 4px 0 24px; font-size: 18px; }
-.welcome > .primary { padding: 12px 56px; font-size: 20px; }
+.welcome > .primary { min-height: 50px; padding: 6px 56px; font-size: 18px; }
 
 .pick-date h1 { margin-bottom: 24px; font-size: 30px; }
 .picker { display: grid; grid-template-columns: 380px 460px; justify-content: center; gap: 32px; text-align: left; }
@@ -297,7 +329,7 @@ label.cell:hover .pad { background: var(--soft); }
 .days .today { border-color: #8d99a3; }
 .days [aria-pressed="true"] { background: var(--go); color: #fff; font-weight: bold; }
 .pick-date .actions { justify-content: center; margin: 24px 0 0; }
-.pick-date .actions button { padding: 10px 28px; }
+.pick-date .actions button { min-height: 50px; padding: 6px 28px; }
 
 .result { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 28px; align-items: center; margin: 12px 0; }
 .result .stats { flex-direction: column; gap: 4px; }
@@ -307,7 +339,7 @@ label.cell:hover .pad { background: var(--soft); }
 .meter { position: relative; height: 10px; background: var(--soft); border-radius: 99px; }
 .meter i { display: block; height: 100%; background: var(--lit); border-radius: 99px; }
 .meter b { position: absolute; left: 60%; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--ink); }
-.scale { position: relative; display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+.scale { position: relative; display: flex; justify-content: space-between; margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--sub); }
 .scale span:nth-child(2) { position: absolute; left: 60%; transform: translateX(-50%); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 
@@ -351,11 +383,13 @@ label.cell:hover .pad { background: var(--soft); }
 .mock-top ul { margin: 6px 0 0; padding-left: 1.4em; }
 .mock-top .right { color: var(--right); font-weight: bold; }
 .mock-top .fields { width: auto; font-size: 15px; }
+.past button { padding: 2px 14px; font-size: 14px; }
+.past td:last-child { padding-left: 16px; }
 .mock-top .resume strong { font-size: 24px; }
 .mock-top .resume .actions { margin: 12px 0 4px; }
 .exams { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .exams .size strong { font-family: var(--digit); font-weight: 600; font-size: 40px; line-height: 1.4; }
-.exams .primary { margin-top: 12px; padding: 10px 24px; font-size: 18px; }
+.exams .primary { min-height: 50px; margin-top: 12px; padding: 6px 24px; font-size: 18px; }
 
 /* ---------- 学習画面 ---------- */
 
@@ -448,14 +482,17 @@ button.choice:hover { background: #f4f6f8; }
 .verdict.right { color: var(--right); }
 .verdict.wrong { color: var(--wrong); }
 .answer .primary { margin: 8px 0 20px; }
+.answer .judged > .primary + .unsure { margin-left: 10px; }
+.judged .moves:has(+ .unsure) { display: inline-flex; margin-right: 10px; }
+.unsure[aria-pressed="true"] { background: #fff3d6; border-color: #a87400; font-weight: bold; }
 .terms { display: grid; grid-template-columns: minmax(auto, 10em) 1fr; gap: 6px 16px; margin-top: 4px; line-height: 1.6; }
 .terms dt { font-weight: bold; }
 
 /* ---------- かみくだき解説 ---------- */
 
 .talk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 640px; margin: 10px 0 0; }
-.talk button { padding: 6px 12px; font-size: 15px; }
-.talk [data-talk="play"] { display: flex; align-items: center; gap: 8px; padding: 8px 18px; background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
+.talk button { padding: 6px 12px; font-size: 15px; line-height: 1.4; }
+.talk [data-talk="play"] { display: flex; align-items: center; gap: 8px; padding: 6px 18px; background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
 .talk [data-talk="play"]:hover { background: var(--main-hover); }
 .talk svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .talk .trouble { flex: 1 0 100%; color: var(--wrong); font-size: 14px; }
@@ -484,6 +521,7 @@ button.choice:hover { background: #f4f6f8; }
 
 .il-flow { display: flex; align-items: center; justify-content: center; }
 .il-flow .il-box { flex: 1 1 0; max-width: 190px; align-self: stretch; }
+.il-flow.tops .il-box:where(:has(.il-icon)) { justify-content: flex-start; }
 /* 矢印は箱の高さの真ん中を通す。言葉はその上に置き、下にも同じ高さを空けて線の位置を保つ */
 .il-arrow { position: relative; display: grid; flex: 0 0 auto; grid-template-rows: 1fr 1fr; align-self: stretch; justify-items: center; min-width: 34px; padding: 0 7px; text-align: center; font-style: normal; }
 .il-arrow em { align-self: end; max-width: 84px; padding-bottom: 6px; font: 12px/1.35 var(--sans); color: var(--sub); }
@@ -626,11 +664,16 @@ button.choice:hover { background: #f4f6f8; }
   background: var(--page);
   font-size: 24px;
 }
-.paused button { font-size: 18px; padding: 10px 24px; }
+.paused button { min-height: 50px; font-size: 18px; padding: 6px 24px; }
 
 /* ---------- 模試の解答画面と、問題番号の一覧 ---------- */
 
 .mock .columns { grid-template-columns: minmax(0, 1fr) 372px; }
+.mock.split .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.question .choices { scroll-margin-bottom: 16px; }
+.picks:empty { display: none; }
+.picks { margin-bottom: 16px; }
+.answer > .choices, .picks .choices { margin: 8px 0 16px; }
 .mock .category { display: none; } /* 分野名は答えのヒントになるので、解いている間は出さない */
 .sheet { overflow-y: auto; padding: 12px 20px; }
 .sheet .moves button { padding: 6px 9px; }
@@ -654,6 +697,8 @@ button.choice:hover { background: #f4f6f8; }
 .numbers .right b { color: var(--right); }
 .numbers .wrong { background: var(--wrong-bg); }
 .numbers .wrong b { color: var(--wrong); }
+.numbers .unsure { background: #fff3d6; }
+.numbers .unsure b { color: #8a5f00; }
 .each { margin-bottom: 20px; }
 .each h2 { font-size: 18px; margin-bottom: 8px; }
 .each .note { margin-top: 8px; }

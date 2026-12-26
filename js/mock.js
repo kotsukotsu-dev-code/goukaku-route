@@ -24,7 +24,7 @@ window.FE = window.FE || {};
   const formatLeft = (ms) => FE.formatTime(Math.ceil(Math.max(0, ms) / 1000) * 1000);
 
   // app.js から、画面の置き場所と共通の動きを受け取る
-  FE.createMock = function ({ app, save, readRecord, showNotice, showHome, startWeak }) {
+  FE.createMock = function ({ app, save, readRecord, showNotice, showHome, startWeak, syncNow }) {
     const $ = (selector) => app.querySelector(selector);
     const byId = new Map(FE.questions.map((q) => [q.id, q]));
 
@@ -65,18 +65,42 @@ window.FE = window.FE || {};
       });
     }
 
+    // ---------- 前に受けた模試 ----------
+
+    // 模試の問題と答え [[問題ID, 選んだ番号か null], …]。
+    // 問題を残していなかったころの模試は、採点した日時が同じ解答から探す（答えなかった問題は分からない）
+    function itemsOf(m, answers) {
+      const list = m.items || answers.filter((a) => a[3] === m.at).map((a) => [a[0], a[1]]);
+      return list.filter(([id, chosen]) => {
+        const q = byId.get(id);
+        return q && q.exam === m.exam && (chosen === null || chosen < q.choices.length);
+      });
+    }
+
+    function showPast(m) {
+      const { answers } = readRecord();
+      const unsure = new Set(answers.filter((a) => a[3] === m.at && a[4] === 1).map((a) => a[0]));
+      const results = itemsOf(m, answers).map(([id, chosen]) => {
+        const q = byId.get(id);
+        return { id, chosen, order: FE.shuffledOrder(q.choices.length), category: q.category, correct: chosen === q.answer, at: m.at, unsure: unsure.has(id) };
+      });
+      showResult({ exam: m.exam, ms: m.ms, results, correct: m.correct, n: m.n, empty: m.n - results.filter((r) => r.chosen !== null).length, date: m.at });
+    }
+
     // ---------- 模試の最初の画面 ----------
 
     function pastHtml(mocks) {
       if (mocks.length === 0) return `<p>まだ受けていません。</p>`;
+      const { answers } = readRecord();
       const rows = [...mocks].reverse().map((m) => {
         const score = FE.scoreOf(m.correct, m.n);
         const passed = score >= FE.PASS;
         return `<tr><td>${FE.formatDate(new Date(m.at))}</td><td>科目${m.exam}</td><td class="num">${score}</td>
           <td class="num">${m.correct} / ${m.n}</td><td class="num">${FE.formatTime(m.ms)}</td>
-          <td class="${passed ? "right" : ""}">${passed ? "○ 合格ライン到達" : `あと${FE.PASS - score}点`}</td></tr>`;
+          <td class="${passed ? "right" : ""}">${passed ? "○ 合格ライン到達" : `あと${FE.PASS - score}点`}</td>
+          <td>${itemsOf(m, answers).length > 0 ? `<button type="button" data-past="${m.start}" aria-label="${FE.formatDate(new Date(m.at))}の科目${m.exam}の模試を見直す">見直す</button>` : ""}</td></tr>`;
       }).join("");
-      return `<table class="fields"><thead><tr><th>受けた日</th><th>科目</th><th>得点</th><th>正解</th><th>かかった時間</th><th>合格ライン（600点）</th></tr></thead><tbody>${rows}</tbody></table>`;
+      return `<table class="fields"><thead><tr><th>受けた日</th><th>科目</th><th>得点</th><th>正解</th><th>かかった時間</th><th>合格ライン（600点）</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     function showTop() {
@@ -128,6 +152,10 @@ window.FE = window.FE || {};
           grade(false);
         });
       }
+      const mocks = readRecord().mocks || [];
+      for (const b of app.querySelectorAll("[data-past]")) {
+        b.addEventListener("click", () => showPast(mocks.find((m) => m.start === Number(b.dataset.past))));
+      }
       for (const b of app.querySelectorAll("[data-exam]")) b.addEventListener("click", () => startNew(b.dataset.exam));
       window.scrollTo(0, 0);
       $(".primary").focus({ preventScroll: true });
@@ -169,7 +197,7 @@ window.FE = window.FE || {};
     function showExam(saved) {
       showNotice("");
       begin(saved);
-      app.className = "quiz mock";
+      app.className = FE.isSplit(byId.get(saved.items[0].id)) ? "quiz mock split" : "quiz mock";
       app.innerHTML = `
         <header class="bar">
           <p class="progress"></p>
@@ -185,6 +213,7 @@ window.FE = window.FE || {};
               <button type="button" class="primary" data-act="next">次へ <kbd>→</kbd></button>
               <button type="button" data-act="flag">★ 見直す <kbd>F</kbd></button>
             </div>
+            <div class="picks"></div>
             <div class="numbers"></div>
             <p class="hint">番号を押すと、その問題へ移ります。答えは、採点するまで何度でも変えられます。</p>
             <p class="hint"><kbd>1</kbd> <kbd>2</kbd> … で選び、<kbd>Enter</kbd> で次へ進めます。</p>
@@ -193,7 +222,7 @@ window.FE = window.FE || {};
         <div class="paused" role="dialog" aria-label="採点の確認" hidden>
           <p data-left-over></p>
           <div class="actions">
-            <button type="button" class="primary" data-act="back">問題にもどる</button>
+            <button type="button" class="primary" data-act="back">問題に戻る</button>
             <button type="button" data-act="grade">採点する</button>
           </div>
         </div>`;
@@ -208,7 +237,7 @@ window.FE = window.FE || {};
         const b = e.target.closest("[data-index]");
         if (b) go(Number(b.dataset.index));
       });
-      $(".question").addEventListener("click", (e) => {
+      $(".columns").addEventListener("click", (e) => {
         const b = e.target.closest("[data-place]");
         if (b) choose(Number(b.dataset.place));
       });
@@ -222,7 +251,10 @@ window.FE = window.FE || {};
     function showQuestion() {
       const { id, order, chosen } = item();
       const box = $(".question");
-      box.innerHTML = FE.questionHtml(byId.get(id), order, chosen, false);
+      const q = byId.get(id);
+      box.innerHTML = FE.questionHtml(q, order, chosen, false);
+      $(".picks").innerHTML = FE.isSplit(q) ? FE.picksHtml(q, order, chosen) : "";
+      $(".sheet").scrollTop = 0;
       box.scrollTop = 0;
       window.scrollTo(0, 0); // 縦に並べる画面では、ページ全体が動いている
       showSheet();
@@ -280,7 +312,7 @@ window.FE = window.FE || {};
       }
       $(".columns").inert = isOpen;
       $(".paused").hidden = !isOpen;
-      // Enter を押し続けたときに採点まで進まないよう、「もどる」のほうに合わせる
+      // Enter を押し続けたときに採点まで進まないよう、「戻る」のほうに合わせる
       $(isOpen ? "[data-act=back]" : ".question").focus({ preventScroll: true });
     }
 
@@ -305,52 +337,51 @@ window.FE = window.FE || {};
       const at = Date.now();
       const results = items.map((x) => {
         const q = byId.get(x.id);
-        return { ...x, category: q.category, correct: x.chosen === q.answer };
+        return { ...x, category: q.category, correct: x.chosen === q.answer, at, unsure: false };
       });
       const correct = results.filter((r) => r.correct).length;
       // 答えなかった問題は得点では不正解にするが、解いた記録には入れない（次に「まだ解いていない問題」として出す）
       const answers = results.filter((r) => r.chosen !== null).map((r) => [r.id, r.chosen, r.correct ? 1 : 0, at]);
-      const isSaved = save(() => FE.storage.finishMock({ start, exam, at, ms, correct, n: items.length }, answers));
+      const isSaved = save(() => FE.storage.finishMock({ start, exam, at, ms, correct, n: items.length, items: items.map((x) => [x.id, x.chosen]) }, answers));
+      syncNow();
 
-      const record = readRecord();
-      const stats = FE.stats(exam, isSaved ? record.answers : record.answers.concat(answers));
-      showResult({ exam, ms, results, correct, stats, empty: items.length - answers.length });
+      unsaved = isSaved ? [] : answers;
+      showResult({ exam, ms, results, correct, n: items.length, empty: items.length - answers.length });
     }
 
+    let unsaved = []; // 保存できなかった解答。成績の表示には足す
+
+    // date は、前に受けた模試を開いたときの日時。今の成績とは時期が違うので、レーダーチャートと表は出さない
     function showResult(result) {
-      const { exam, ms, results, correct, stats, empty } = result;
-      const wrong = results.filter((r) => !r.correct);
+      const { exam, ms, results, correct, n, empty, date } = result;
+      const stats = FE.stats(exam, readRecord().answers.concat(unsaved));
+      const review = FE.toReview(results);
+      const missing = n - results.length;
       app.className = "done";
       app.innerHTML = `
-        <h1>科目${exam}の模試　おつかれさまでした</h1>
-        ${FE.resultHtml(`科目${exam}の模試　得点`, correct, results.length, [
-          ["正解", `${correct}<small> / ${results.length}問</small>`],
+        <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　おつかれさまでした`}</h1>
+        ${FE.resultHtml(`科目${exam}の模試　得点`, correct, n, [
+          ["正解", `${correct}<small> / ${n}問</small>`],
           ["かかった時間", `${FE.formatTime(ms)}`],
           ["答えなかった問題", `${empty}<small> 問</small>`],
         ])}
         <nav class="actions">
-          <button type="button" class="primary" data-act="review">${wrong.length > 0 ? `まちがえた${wrong.length}問を見直す` : "解説を見る"} <kbd>Enter</kbd></button>
+          <button type="button" class="primary" data-act="review">${review.name} <kbd>Enter</kbd></button>
           <button type="button" data-act="top">模試の最初へ</button>
-          <button type="button" data-act="weak"${stats.weak.length === 0 ? " disabled" : ""}>${stats.weak.length === 0 ? "苦手な分野はまだありません" : `苦手な${stats.weak.length}分野だけ解く`}</button>
+          ${date ? "" : `<button type="button" data-act="weak"${stats.weak.length === 0 ? " disabled" : ""}>${stats.weak.length === 0 ? "苦手な分野はまだありません" : `苦手な${stats.weak.length}分野だけ解く`}</button>`}
           <button type="button" data-act="home">最初の画面へ</button>
         </nav>
-        <section class="panel each">
-          <h2>問題ごとの結果</h2>
-          <div class="numbers">${results.map((r, i) => {
-            const [mark, state, name] = r.correct ? ["○", "right", "正解"] : r.chosen === null ? ["－", "empty", "答えなかった"] : ["×", "wrong", "不正解"];
-            return `<button type="button" data-index="${i}" class="${state}" aria-label="問${i + 1}　${name}">${i + 1}<b>${mark}</b></button>`;
-          }).join("")}</div>
-          <p class="note">番号を押すと、その問題の解説が開きます。○ 正解　× 不正解　－ 答えなかった</p>
-        </section>
-        ${FE.reportHtml(exam, stats, results)}`;
+        ${FE.eachHtml(results)}
+        ${missing > 0 ? `<p class="note">答えなかった${missing}問は、記録がないため表示できません。</p>` : ""}
+        ${date ? "" : FE.reportHtml(exam, stats, results)}`;
       const back = () => showResult(result);
-      $("[data-act=review]").addEventListener("click", () => startReview(wrong.length > 0 ? wrong : results, 0, back));
+      $("[data-act=review]").addEventListener("click", () => startReview(review.list, 0, back));
       $(".numbers").addEventListener("click", (e) => {
         const b = e.target.closest("[data-index]");
         if (b) startReview(results, Number(b.dataset.index), back);
       });
       $("[data-act=top]").addEventListener("click", showTop);
-      $("[data-act=weak]").addEventListener("click", () => startWeak(exam));
+      $("[data-act=weak]")?.addEventListener("click", () => startWeak(exam));
       $("[data-act=home]").addEventListener("click", goHome);
       window.scrollTo(0, 0);
       $("[data-act=review]").focus({ preventScroll: true });
@@ -358,7 +389,7 @@ window.FE = window.FE || {};
 
     // ---------- 見直し ----------
 
-    // 見直しの時間も学習時間に数える
+    // 結果から解説を見直す。ふだんの学習の結果からも使う。見直しの時間も学習時間に数える
     function startReview(items, index, back) {
       showNotice("");
       review = { items, index, back, start: Date.now() };
@@ -367,7 +398,7 @@ window.FE = window.FE || {};
         <header class="bar">
           <p class="progress"></p>
           <p>見直しの時間 <span class="num" data-time="now"></span></p>
-          <button type="button" data-act="close">結果にもどる</button>
+          <button type="button" data-act="close">結果に戻る</button>
         </header>
         <div class="columns">
           <section class="question" aria-label="問題"></section>
@@ -385,20 +416,18 @@ window.FE = window.FE || {};
 
     function showReview() {
       const { items, index } = review;
-      const { id, order, chosen, correct } = items[index];
+      const item = items[index];
+      const { id, order, chosen } = item;
       const q = byId.get(id);
       $(".progress").innerHTML = `見直し　<strong>${index + 1}</strong> / ${items.length}問目`;
       $(".question").innerHTML = FE.questionHtml(q, order, chosen, true);
       $(".answer").innerHTML = `
-        <div class="judged">
-          <p class="verdict ${correct ? "right" : "wrong"}">${correct ? "○ 正解" : chosen === null ? "－ 答えなかった問題" : "× 不正解"}
-            <span>答えは「${FE.answerLabel(q, order)}」</span></p>
-          <div class="moves">
+        ${FE.judgedHtml(q, order, item, `<div class="moves">
             <button type="button" data-act="prev"${index === 0 ? " disabled" : ""}><kbd>←</kbd> 前へ</button>
-            <button type="button" class="primary" data-act="next">${index === items.length - 1 ? "結果にもどる" : "次へ"} <kbd>Enter</kbd></button>
-          </div>
-        </div>
+            <button type="button" class="primary" data-act="next">${index === items.length - 1 ? "結果に戻る" : "次へ"} <kbd>Enter</kbd></button>
+          </div>`)}
         ${FE.explanationHtml(q, order)}`;
+      FE.bindUnsure($(".answer"), item, (isOn) => save(() => FE.storage.setUnsure(id, item.at, isOn)));
       $("[data-act=prev]").addEventListener("click", () => moveReview(-1));
       $("[data-act=next]").addEventListener("click", () => moveReview(1));
       for (const box of app.querySelectorAll(".question, .answer")) box.scrollTop = 0;
@@ -456,6 +485,16 @@ window.FE = window.FE || {};
 
     return {
       showTop,
+      // ブラウザの「戻る」。解いている途中なら中断し、見直し中なら結果へ戻る。まだ開始画面でなければ true を返す
+      back() {
+        if (review) {
+          closeReview();
+          return true;
+        }
+        if (run) suspend();
+        return false;
+      },
+      startReview,
       // 途中の模試があれば { exam, left: 残り時間の文字 }
       saved() {
         const d = loadSaved();

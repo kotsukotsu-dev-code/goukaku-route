@@ -1,24 +1,28 @@
 // 学習記録の保存。localStorage の1つのキーに JSON で入れる。
-//   answers:  [問題ID, 選んだ番号(0始まり), 正解なら1, 日時(ms)] を古い順に並べる
+//   answers:  [問題ID, 選んだ番号(0始まり), 正解なら1, 日時(ms)] を古い順に並べる。「自信なし」の印を付けた解答だけ、最後に 1 が付く
 //   sessions: { start: 開始日時(ms), ms: 学習時間 }。start が1回の学習の目印になる
-//   mocks:    模試の結果 { start, exam, at: 採点日時(ms), ms: かかった時間, correct: 正解数, n: 問題数 }。受けるまでは項目がない
+//   mocks:    模試の結果 { start, exam, at: 採点日時(ms), ms: かかった時間, correct: 正解数, n: 問題数, items: [[問題ID, 選んだ番号か null], …] }。受けるまでは項目がない。
+//             items は出した順。2026-12-26 より前の結果にはない
 window.FE = window.FE || {};
 (function (FE) {
   "use strict";
 
   const KEY = "fe-study";
   const EXAM_DATE = "fe-study-exam-date";
+  const EXAM_DATE_AT = "fe-study-exam-date-at"; // 受験日を選んだ日時(ms)。どの端末で選んだ日が新しいかを比べる
   const MOCK = "fe-study-mock"; // 途中の模試
   const VERSION = 1;
 
   const isCount = (n) => Number.isFinite(n) && n >= 0;
   const isAnswer = (a) =>
-    Array.isArray(a) && a.length === 4 && typeof a[0] === "string" &&
+    Array.isArray(a) && (a.length === 4 || (a.length === 5 && a[4] === 1)) && typeof a[0] === "string" &&
     isCount(a[1]) && (a[2] === 0 || a[2] === 1) && isCount(a[3]);
   const isSession = (s) => s !== null && typeof s === "object" && isCount(s.start) && isCount(s.ms);
 
   const isMock = (m) => isSession(m) && (m.exam === "A" || m.exam === "B") && isCount(m.at) &&
-    isCount(m.correct) && m.n > 0 && m.correct <= m.n;
+    isCount(m.correct) && m.n > 0 && m.correct <= m.n &&
+    (m.items === undefined || (Array.isArray(m.items) &&
+      m.items.every((x) => Array.isArray(x) && typeof x[0] === "string" && (x[1] === null || isCount(x[1])))));
 
   // 文字列を記録として読む。形が違えば例外を出す
   function parse(text) {
@@ -61,8 +65,14 @@ window.FE = window.FE || {};
     }
   }
 
-  function addAnswer(id, choice, correct) {
-    update((d) => d.answers.push([id, choice, correct ? 1 : 0, Date.now()]));
+  const addAnswer = (answer) => update((d) => d.answers.push(answer));
+
+  // 解答に「自信なし」の印を付ける、または外す
+  function setUnsure(id, at, isUnsure) {
+    update((d) => {
+      const a = d.answers.findLast((x) => x[0] === id && x[3] === at);
+      if (a) a.splice(4, 1, ...(isUnsure ? [1] : []));
+    });
   }
 
   function putSession(d, start, ms) {
@@ -93,11 +103,15 @@ window.FE = window.FE || {};
     const incoming = parse(text);
     let added = 0;
     update((d) => {
-      const seen = new Set(d.answers.map((a) => a[0] + "@" + a[3]));
+      const seen = new Map(d.answers.map((a) => [a[0] + "@" + a[3], a]));
       for (const a of incoming.answers) {
         const key = a[0] + "@" + a[3];
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const mine = seen.get(key);
+        if (mine) {
+          if (a[4] === 1) mine[4] = 1;
+          continue;
+        }
+        seen.set(key, a);
         d.answers.push(a);
         added++;
       }
@@ -122,7 +136,12 @@ window.FE = window.FE || {};
 
   // 受験日。解答の記録とは別のキーに入れる
   const loadExamDate = () => localStorage.getItem(EXAM_DATE);
-  const saveExamDate = (text) => localStorage.setItem(EXAM_DATE, text);
+  const examDateAt = () => Number(localStorage.getItem(EXAM_DATE_AT)) || 0;
+  function setExamDate(text, at) {
+    if (text !== null) localStorage.setItem(EXAM_DATE, text);
+    localStorage.setItem(EXAM_DATE_AT, String(at));
+  }
+  const saveExamDate = (text) => setExamDate(text, Date.now());
 
-  FE.storage = { loadExamDate, saveExamDate, loadMock, saveMock, finishMock, check, load, addAnswer, saveSession, totalMs, merge, exportText };
+  FE.storage = { loadExamDate, saveExamDate, setExamDate, examDateAt, loadMock, saveMock, finishMock, check, load, addAnswer, setUnsure, saveSession, totalMs, merge, exportText };
 })(window.FE);

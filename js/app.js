@@ -11,7 +11,7 @@
   const $ = (selector) => app.querySelector(selector);
 
   // 開始画面で選んだ条件。終了後に開始画面へ戻っても残す
-  // category は分野の番号。0 は「すべての分野」、"weak" は「苦手だけ」
+  // category は分野の番号。0 は「すべての分野」、"weak" は「苦手だけ」、"review" は「復習」（前回間違えたか、自信がなかった問題）
   const setting = { exam: "A", category: 0, count: 10 };
   let session = null;
 
@@ -58,10 +58,13 @@
     FE.showDatePicker(app, {
       current,
       unsolved: FE.questions.filter((q) => !solved.has(q.id)).length,
+      // 選んだ日の目標。トップ画面の「今日の目標」と同じ数になる
+      goalsFor: (left) => goalsOf(answers, left, Date.now()),
       isPast: current !== null && FE.daysBetween(Date.now(), current) < 0,
       onPick(text) {
         examText = text;
         save(() => FE.storage.saveExamDate(text));
+        syncNow();
         showHome();
         window.scrollTo(0, 0);
       },
@@ -80,6 +83,10 @@
   // ---------- 開始画面 ----------
 
   function poolFor(exam, category, answers) {
+    if (category === "review") {
+      const last = FE.lastAnswers(answers);
+      return FE.questions.filter((q) => q.exam === exam && last.has(q.id) && FE.needsReview(last.get(q.id)));
+    }
     const weak = category === "weak" ? new Set(FE.stats(exam, answers).weak.map((c) => c.no)) : null;
     return FE.questions.filter((q) =>
       q.exam === exam && (category === 0 || (weak ? weak.has(q.category) : q.category === category)));
@@ -87,6 +94,7 @@
 
   function targetName() {
     if (setting.category === "weak") return "苦手な分野";
+    if (setting.category === "review") return "間違えた問題の復習";
     return setting.category === 0 ? "すべての分野" : FE.categoryName(setting.exam, setting.category);
   }
 
@@ -125,7 +133,7 @@
   }
 
   // 分野のマスを配線でつなぎ、最後に合格のマスを置く。配線は drawWires が描く
-  function boardHtml(exam, title, stats) {
+  function boardHtml(exam, title, stats, reviewCount) {
     const { categories, total, weak } = stats;
     const cells = categories.map((c, i) => {
       const mark = c.n === 0 ? "" : c.judge === "few" ? `あと${c.left}問` : FE.JUDGE[c.judge];
@@ -146,7 +154,8 @@
         <legend>科目${exam}<small>${title}</small></legend>
         <div class="whole">
           <label class="pill">${radio(exam, 0)}すべての分野</label>
-          <label class="pill">${radio(exam, "weak", weak.length === 0)}苦手だけ（${weak.length === 0 ? "まだなし" : weak.length + "分野"}）</label>
+          <label class="pill">${radio(exam, "weak", weak.length === 0)}苦手（${weak.length === 0 ? "なし" : weak.length + "分野"}）</label>
+          <label class="pill">${radio(exam, "review", reviewCount === 0)}復習（${reviewCount === 0 ? "なし" : reviewCount + "問"}）</label>
         </div>
         <div class="cells"><svg class="wires" aria-hidden="true"></svg>${cells}${goal}</div>
       </fieldset>`;
@@ -178,19 +187,47 @@
     }
   }
 
+  // 科目ごとの、今日解いた数と目標 [{ exam, done, goal }]。受験日が未定か当日なら、goal は null
+  function goalsOf(answers, daysLeft, now) {
+    const examOf = new Map(FE.questions.map((q) => [q.id, q.exam]));
+    const today = answers.filter((a) => FE.daysBetween(a[3], now) === 0);
+    return ["A", "B"].map((exam) => ({
+      exam,
+      done: today.filter((a) => examOf.get(a[0]) === exam).length,
+      goal: daysLeft > 0 ? FE.dailyGoal(exam, answers, daysLeft, now) : null,
+    }));
+  }
+
+  function quotaHtml(goals) {
+    return `<div class="quota"><dt>${goals[0].goal === null ? "今日解いた問題" : "今日の目標"}</dt>
+            ${goals.map(({ exam, done, goal }) => `<dd class="num per${goal !== null && done >= goal ? " met" : ""}"><span>科目</span><span>${exam}</span><b>${done}</b><small>${goal === null ? "問" : ` / ${goal}問${done >= goal ? " ○" : ""}`}</small>
+              ${goal === null ? "" : `<i class="gauge" aria-hidden="true"><i style="width:${Math.min(100, (done * 100) / goal)}%"></i></i>`}</dd>`).join("")}</div>`;
+  }
+
+  let shownAt = 0; // 開始画面を描いた日時
+
+  // 開いたまま日付が変わったら、今日の日付や残り日数を新しくする
+  function refreshDay() {
+    if (document.hidden || app.className !== "home" || FE.daysBetween(shownAt, Date.now()) === 0) return;
+    open();
+  }
+
   function showHome() {
     session = null;
     const now = Date.now();
+    shownAt = now;
     const record = readRecord();
     const { answers } = record;
     const a = FE.stats("A", answers);
     const b = FE.stats("B", answers);
     const solvedCount = [...a.categories, ...b.categories].reduce((s, c) => s + c.solved, 0);
-    if (setting.category === "weak" && (setting.exam === "A" ? a : b).weak.length === 0) setting.category = 0;
+    const reviewCount = { A: poolFor("A", "review", answers).length, B: poolFor("B", "review", answers).length };
+    if (poolFor(setting.exam, setting.category, answers).length === 0) setting.category = 0;
 
     const savedMock = mock.saved();
     const daysLeft = examDate() && FE.daysBetween(now, examDate());
-    const greeting = FE.chipGreeting({ answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), now, daysLeft, mock: savedMock });
+    const goals = goalsOf(answers, daysLeft, now);
+    const greeting = FE.chipGreeting({ goals, answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), now, daysLeft, mock: savedMock });
     const streak = FE.streak(answers, now);
 
     app.className = "home";
@@ -200,8 +237,6 @@
           <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M9 35V25L21 13H35"/><circle cx="9" cy="35" r="5"/><circle cx="35" cy="13" r="6.5"/></svg>
           <span><small>基本情報技術者試験</small>合格ルート</span>
         </h1>
-        <button type="button" class="mock-button" data-act="mock">${savedMock ? `模試の続き（科目${savedMock.exam}　残り ${savedMock.left}）` : "本番形式の模試を受ける"}</button>
-        <button type="button" data-act="score">成績を見る</button>
       </header>
       <section class="hello">
         <div class="guide">
@@ -212,6 +247,7 @@
           </div>
         </div>
         <dl class="stats">
+          ${quotaHtml(goals)}
           <div><dt>学習時間の累計</dt><dd class="num">${FE.formatTime(FE.storage.totalMs(record))}</dd></div>
           <div><dt>解いた問題</dt><dd class="num">${solvedCount}<small> / ${FE.questions.length}問</small></dd></div>
           <div><dt>続けて学習</dt><dd class="num">${streak}<small> 日</small></dd></div>
@@ -224,8 +260,8 @@
         </div>
       </section>
       <form class="board">
-        ${boardHtml("A", "知識", a)}
-        ${boardHtml("B", "プログラムとセキュリティ", b)}
+        ${boardHtml("A", "知識", a, reviewCount.A)}
+        ${boardHtml("B", "プログラムとセキュリティ", b, reviewCount.B)}
         <div class="start">
           <p class="target"></p>
           <fieldset class="count">
@@ -233,10 +269,15 @@
             <div>${COUNTS.map((n) => `<label><input type="radio" name="count" value="${n}">${n ? n + "問" : "全部"}</label>`).join("")}</div>
           </fieldset>
           <button class="primary" type="submit">学習を始める <kbd>Enter</kbd></button>
+          <div class="more">
+            <button type="button" data-act="mock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></svg>${savedMock ? `<span>模試の続き（<span class="exam">科目${savedMock.exam}　</span>残り ${savedMock.left}）</span>` : `<span><span class="exam">本番形式の</span>模試を受ける</span>`}</button>
+            <button type="button" data-act="score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V5M17 16V9"/></svg>成績を見る</button>
+          </div>
         </div>
-        <p class="legend">マスを押すと、その分野を選べます。数字は「解いた問題／全部の問題」、「あと○問」は得意・苦手が決まるまでの数です。</p>
+        <p class="legend">マスを押すと分野を選べます。数字は「解いた数／全部の数」、「あと○問」は得意・苦手が決まるまで、「復習」は間違いと自信なし${goals[0].goal === null ? "" : `、「今日の目標」は${FE.goalEnd(daysLeft)}に解き終える数`}です。</p>
         <div class="piece">${FE.chipSvg("normal")}</div>
       </form>
+      ${syncHtml()}
       ${backupHtml(answers, now)}
 `;
 
@@ -255,7 +296,7 @@
       if (e.target.name === "target") {
         const [exam, category] = e.target.value.split(":");
         setting.exam = exam;
-        setting.category = category === "weak" ? category : Number(category);
+        setting.category = category === "weak" || category === "review" ? category : Number(category);
       } else {
         setting.count = Number(e.target.value);
       }
@@ -272,19 +313,26 @@
       });
     }
     $("[data-act=score]").addEventListener("click", () => showScore(setting.exam));
-    $("[data-act=mock]").addEventListener("click", mock.showTop);
-    $("[data-act=date]").addEventListener("click", () => pickDate(true));
+    $("[data-act=mock]").addEventListener("click", () => {
+      enterPage();
+      mock.showTop();
+    });
+    $("[data-act=date]").addEventListener("click", () => {
+      enterPage();
+      pickDate(true);
+    });
 
     const file = $("input[type=file]");
     $("[data-act=export]").addEventListener("click", exportRecord);
     $("[data-act=import]").addEventListener("click", () => file.click());
     file.addEventListener("change", () => importRecord(file.files[0]));
+    bindSync();
     drawWires();
     refresh();
     $(".primary").focus({ preventScroll: true });
   }
 
-  // チップのコマを、選んでいるマスの右上（「すべての分野」などは左どなり。スマホ版は左があかないので、ボタンの上に立たせる）に置く
+  // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に立たせる）に置く
   function movePiece() {
     const piece = $(".piece");
     const chosen = piece && $("input[name=target]:checked");
@@ -295,13 +343,102 @@
     const at = (pill || chosen.closest(".cell").querySelector(".pad")).getBoundingClientRect();
     const [x, y] = !pill ? [at.right - 18, at.top - 24]
       : isPhone ? [at.right - 52, at.top - 30]
-      : [at.left - 46, at.top - 5];
+      : [pill.parentElement.firstElementChild.getBoundingClientRect().left - 46, at.top - 5];
     piece.style.transform = `translate(${x - board.left}px, ${y - board.top}px)`;
   }
   window.addEventListener("resize", () => {
     drawWires();
     movePiece();
   });
+
+  // ---------- PCとスマホの記録をまとめる（ログイン） ----------
+
+  let syncError = "";
+
+  function syncStatus() {
+    if (FE.sync.isRunning()) return "記録をそろえています…";
+    if (syncError) return syncError;
+    const last = FE.sync.lastAt();
+    if (!last) return "";
+    const d = new Date(last);
+    const days = FE.daysBetween(last, Date.now());
+    const time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return `最後にそろえたのは、${days === 0 ? "今日の" + time : days + "日前"}です。`;
+  }
+
+  function showSyncStatus() {
+    const status = $("[data-sync-status]");
+    if (status) status.textContent = syncStatus();
+  }
+
+  function syncHtml() {
+    if (!FE.sync.isReady) return "";
+    const isOn = FE.sync.isOn();
+    return `<section class="panel sync">
+        <h2>PCとスマホの記録をまとめる</h2>
+        ${isOn ? `<p>ログインしています。PCとスマホの記録は、自動で1つにまとまります。</p>
+        <div class="row">
+          <button type="button" data-act="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12-4l2 2M19 4v5h-5M19 13a7 7 0 0 1-12 4l-2-2M5 20v-5h5"/></svg>今すぐそろえる</button>
+          <button type="button" class="link" data-act="logout">ログアウト</button>
+        </div>` : `<p>ログインすると、PCで解いた分もスマホで解いた分も、1つの成績になります。</p>
+        <form class="login">
+          <label>メールアドレス<input type="email" name="email" autocomplete="username" required></label>
+          <label>パスワード<input type="password" name="password" autocomplete="current-password" required></label>
+          <button type="submit">ログイン</button>
+        </form>`}
+        <p class="status" role="status" data-sync-status>${syncStatus()}</p>
+      </section>`;
+  }
+
+  function bindSync() {
+    if (!FE.sync.isReady) return;
+    if (FE.sync.isOn()) {
+      $("[data-act=sync]").addEventListener("click", syncNow);
+      $("[data-act=logout]").addEventListener("click", () => {
+        FE.sync.logout();
+        syncError = "";
+        showHome();
+        showNotice("ログアウトしました。記録はこの端末に残っています。");
+      });
+      return;
+    }
+    const form = $(".login");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const button = form.querySelector("button");
+      button.disabled = true;
+      $("[data-sync-status]").textContent = "ログインしています…";
+      try {
+        await FE.sync.login(form.elements.email.value.trim(), form.elements.password.value);
+      } catch (error) {
+        button.disabled = false;
+        syncError = error.message;
+        showSyncStatus();
+        return;
+      }
+      syncError = "";
+      if (app.className === "home") showHome();
+      syncNow();
+    });
+  }
+
+  // 失敗しても学習は続けられる。理由はトップ画面の欄にだけ出し、次の機会に自動でやり直す
+  async function syncNow() {
+    if (!FE.sync.isOn()) return;
+    let changed = false;
+    try {
+      const done = FE.sync.run();
+      showSyncStatus();
+      changed = await done;
+      syncError = "";
+    } catch (e) {
+      syncError = e.message;
+    }
+    if (changed) examText = FE.storage.loadExamDate();
+    // 解いている途中や成績を見ている間は、画面を変えない
+    if (app.className === "home" && (changed || !FE.sync.isOn())) showHome();
+    else showSyncStatus();
+  }
 
   // ---------- 学習記録のバックアップ ----------
 
@@ -318,6 +455,7 @@
 
   // 書き出していない解答が100問たまったか、7日たったらすすめる
   function isBackupDue(answers, now) {
+    if (FE.sync.isOn() && FE.daysBetween(FE.sync.lastAt(), now) < 7) return false; // ネットにも同じ記録がある
     const last = lastExport();
     const fresh = answers.filter((a) => a[3] > last);
     return fresh.length >= 100 || (fresh.length > 0 && FE.daysBetween(last || fresh[0][3], now) >= 7);
@@ -352,7 +490,7 @@
   function backupHtml(answers, now) {
     return `<section class="panel backup">
         <h2>学習記録のバックアップ</h2>
-        <p>記録はこのブラウザの中だけにあります。控えのファイルがあれば、消えても元に戻せます。</p>
+        <p>${FE.sync.isOn() ? "" : "記録はこのブラウザの中だけにあります。"}控えのファイルがあれば、消えても元に戻せます。</p>
         <dl>
           <dt><button type="button" data-act="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg>ファイルに書き出す</button></dt>
           <dd>${canShare(recordFile("{}", now)) ? "押したあと、「“ファイル”に保存」を選んでください。" : `控えを${downloadPlace()}に保存します。`}週に1回が目安です。<span data-status>${backupStatus(answers, now)}</span></dd>
@@ -409,17 +547,19 @@
     }
     showHome();
     showNotice(message);
+    syncNow();
   }
 
   // ---------- 学習画面 ----------
 
   function startSession() {
+    enterPage();
     const record = readRecord();
     const pool = poolFor(setting.exam, setting.category, record.answers);
     const list = FE.pick(pool, record.answers, setting.count || pool.length);
     if (list.length === 0) {
       showHome();
-      showNotice("苦手と判定された分野は、今はありません。別の分野を選んでください。");
+      showNotice("その条件で解ける問題は、今はありません。別の分野を選んでください。");
       return;
     }
 
@@ -502,12 +642,14 @@
     box.innerHTML = FE.questionHtml(q, session.order, null, false);
     box.scrollTop = 0;
     window.scrollTo(0, 0); // 縦に並べる画面では、ページ全体が動いている
-    for (const b of box.querySelectorAll("[data-place]")) {
+    $(".answer").innerHTML = `
+      ${FE.isSplit(q) ? FE.picksHtml(q, session.order, null) : ""}
+      <p class="hint">答えを選ぶと、ここに解説が出ます。</p>
+      <p class="hint"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … で答えを選びます。答えたあとは、<kbd>Space</kbd> で解説を下へ送り、<kbd>Enter</kbd> で次の問題へ進めます。</p>`;
+    $(".answer").scrollTop = 0;
+    for (const b of app.querySelectorAll("[data-place]")) {
       b.addEventListener("click", () => choose(Number(b.dataset.place)));
     }
-    $(".answer").innerHTML = `
-      <p class="hint">答えを選ぶと、ここに解説が出ます。</p>
-      <p class="hint"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … で答えを選び、<kbd>Enter</kbd> で次の問題へ進めます。</p>`;
     focusMain();
   }
 
@@ -518,25 +660,29 @@
     if (session.chosen !== null || place >= order.length) return;
     const chosen = order[place];
     const correct = chosen === q.answer;
+    const at = Date.now();
+    const result = { id: q.id, order, chosen, correct, category: q.category, at, unsure: false };
     session.chosen = chosen;
-    session.results.push({ category: q.category, correct });
-    if (!save(() => FE.storage.addAnswer(q.id, chosen, correct))) {
-      session.unsaved.push([q.id, chosen, correct ? 1 : 0, Date.now()]);
-    }
+    session.results.push(result);
+    const record = [q.id, chosen, correct ? 1 : 0, at];
+    if (!save(() => FE.storage.addAnswer(record))) session.unsaved.push(record);
     saveTime();
 
     showProgress();
-    $(".choices").innerHTML = FE.choicesHtml(q, order, chosen, true);
+    if (FE.isSplit(q)) {
+      // 右側に出していた選択肢を、正誤と理由を付けて問題の下へ戻し、見える所まで動かす
+      $(".question").innerHTML = FE.questionHtml(q, order, chosen, true);
+      $(".question .choices").scrollIntoView({ block: "nearest" });
+    } else {
+      $(".choices").innerHTML = FE.choicesHtml(q, order, chosen, true);
+    }
 
     const isLast = session.index === session.list.length - 1;
     const answer = $(".answer");
     answer.innerHTML = `
-      <div class="judged">
-        <p class="verdict ${correct ? "right" : "wrong"}">${correct ? "○ 正解" : "× 不正解"}
-          <span>答えは「${FE.answerLabel(q, order)}」</span></p>
-        <button type="button" class="primary" data-act="next">${isLast ? "結果を見る" : "次の問題へ"} <kbd>Enter</kbd></button>
-      </div>
+      ${FE.judgedHtml(q, order, result, `<button type="button" class="primary" data-act="next">${isLast ? "結果を見る" : "次の問題へ"} <kbd>Enter</kbd></button>`)}
       ${FE.explanationHtml(q, order)}`;
+    FE.bindUnsure(answer, result, (isOn) => save(() => FE.storage.setUnsure(q.id, at, isOn)));
     answer.scrollTop = 0;
     $("[data-act=next]").addEventListener("click", next);
     focusMain();
@@ -557,11 +703,16 @@
     const ms = session.timer.elapsed();
     session = null;
     if (results.length === 0) return showHome();
+    syncNow();
+    showDone({ exam: setting.exam, results, unsaved, ms });
+  }
 
-    const { exam } = setting;
+  function showDone(done) {
+    const { exam, results, unsaved, ms } = done;
     const record = readRecord();
     const stats = FE.stats(exam, record.answers.concat(unsaved));
     const correct = correctCount(results);
+    const review = FE.toReview(results);
 
     app.className = "done";
     app.innerHTML = `
@@ -573,12 +724,20 @@
       ])}
       <nav class="actions">
         <button type="button" class="primary" data-act="again">同じ条件で続ける <kbd>Enter</kbd></button>
+        <button type="button" data-act="review">${review.name}</button>
         ${weakButton(stats)}
         <button type="button" data-act="home">最初の画面へ</button>
       </nav>
+      ${FE.eachHtml(results)}
       ${FE.reportHtml(exam, stats, results)}`;
-    // 苦手をすべて克服したら、「同じ条件」の相手がいなくなる
-    if (setting.category === "weak" && stats.weak.length === 0) $("[data-act=again]").remove();
+    const back = () => showDone(done);
+    $("[data-act=review]").addEventListener("click", () => mock.startReview(review.list, 0, back));
+    $(".numbers").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-index]");
+      if (b) mock.startReview(results, Number(b.dataset.index), back);
+    });
+    // 苦手や復習の問題をすべて片付けたら、「同じ条件」の相手がいなくなる
+    if (poolFor(exam, setting.category, record.answers.concat(unsaved)).length === 0) $("[data-act=again]").remove();
     else $("[data-act=again]").addEventListener("click", startSession);
     bindActions(exam);
     window.scrollTo(0, 0);
@@ -586,6 +745,7 @@
   }
 
   function showScore(exam) {
+    enterPage();
     const stats = FE.stats(exam, readRecord().answers);
     showNotice("");
     app.className = "score-page";
@@ -624,9 +784,48 @@
     startSession();
   }
 
-  const mock = FE.createMock({ app, save, readRecord, showNotice, showHome, startWeak });
+  const mock = FE.createMock({ app, save, readRecord, showNotice, showHome, startWeak, syncNow });
+
+  // ---------- ブラウザの「戻る」 ----------
+
+  // 開始画面からほかの画面へ移るとき、履歴に1つ足しておく。「戻る」を押すとツールの外へ出ずに、開始画面へもどれる
+  const isAway = () => Boolean(history.state && history.state.away);
+  function enterPage() {
+    if (!isAway()) history.pushState({ away: true }, "");
+  }
+
+  window.addEventListener("popstate", () => {
+    if (isAway()) return; // 「進む」を押したとき。画面はそのままにする
+    if (app.className === "home" || app.className.startsWith("welcome") && examText === null) {
+      history.back(); // もう開始画面にいるので、そのまま前のページへ戻る
+      return;
+    }
+    if (session) {
+      const isSolved = session.results.length > 0;
+      session.timer.stop();
+      saveTime();
+      syncNow();
+      showHome();
+      showNotice(isSolved ? "学習を終えて、最初の画面に戻りました。解いた分は記録しています。" : "");
+    } else if (mock.back()) {
+      enterPage(); // 見直しから結果の画面へ戻った。まだ開始画面ではない
+      return;
+    } else if (app.className !== "home") {
+      showNotice("");
+      showHome();
+    }
+    window.scrollTo(0, 0);
+  });
 
   // ---------- キー操作と終了時の保存 ----------
+
+  // 解説を画面の8割ずつ送る。画面を縦に並べているときは、ページ全体を送る
+  function scrollAnswer(step) {
+    const answer = $(".answer");
+    const box = answer.scrollHeight > answer.clientHeight + 1 ? answer : document.scrollingElement;
+    const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollBy({ top: step * box.clientHeight * 0.8, behavior: isCalm ? "auto" : "smooth" });
+  }
 
   document.addEventListener("keydown", (e) => {
     if (!session || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -637,7 +836,11 @@
     }
     if (session.paused) return;
     const place = FE.placeOfKey(e);
-    if (place !== null) {
+    if (e.code === "Space" && session.chosen !== null && !e.target.closest("button:not([data-act=next])")) {
+      // 「次の問題へ」が選ばれていても進まず、解説を下（Shift と一緒なら上）へ送る
+      e.preventDefault();
+      scrollAnswer(e.shiftKey ? -1 : 1);
+    } else if (place !== null) {
       choose(place);
     } else if (e.key === "Enter" && session.chosen !== null && !e.target.closest("button")) {
       // ボタンの上でのEnterはブラウザがクリックとして扱うので、ここでは何もしない
@@ -655,6 +858,13 @@
     if (session && document.hidden) saveTime();
   });
 
+  // ほかの端末で解いた分を取り込み、この端末で解いた分を送る。画面を開いたとき、離れるとき、戻ったとき、ネットがつながったとき
+  document.addEventListener("visibilitychange", syncNow);
+  document.addEventListener("visibilitychange", refreshDay);
+  window.addEventListener("focus", refreshDay);
+  setInterval(refreshDay, 60 * 1000);
+  window.addEventListener("online", syncNow);
+
   let state;
   try {
     state = FE.storage.check();
@@ -667,4 +877,5 @@
   } else if (state === "unavailable") {
     showNotice("このブラウザの設定では学習記録を保存できません。問題は解けますが、閉じると記録が消えます。");
   }
+  syncNow();
 })(window.FE);
