@@ -2,6 +2,7 @@
 // 未出題 → 復習する問題（前回間違えたか、自信がなかった問題）→ 前回正解した問題 の順。解いたことがある問題どうしは、古いものを先にする。
 // 未出題の中では、2022年度からの過去問と自作問題を先に出し、それより古い過去問を後に回す（古い問題は本番に出にくいため）。
 // ただし、解いてから2日以上たった復習は、未出題が残っていても3問に1問まで混ぜる（全部解き終わるまで戻ってこないのを防ぐため）。
+// 2問以下の回でも、時期の来た復習があれば1問は入れる（1日の問題数が少ない科目Bで、復習が出なくなるのを防ぐため）。
 window.FE = window.FE || {};
 (function (FE) {
   "use strict";
@@ -55,13 +56,13 @@ window.FE = window.FE || {};
     }
 
     const size = Math.min(count, pool.length);
-    const due = first.filter((x) => x.isDue).slice(0, Math.floor(size * REVIEW_RATE));
+    const due = first.filter((x) => x.isDue).slice(0, Math.max(1, Math.floor(size / 3)));
     const isMixed = new Set(due);
     const others = first.filter((x) => !isMixed.has(x)).sort(byOrder).concat(rest);
-    // 3問目、6問目、…に復習を入れる
+    // 3問目、6問目、…に復習を入れる。3問に足りない回は最後に入れる
     const list = [];
     while (list.length < size) {
-      const isTurn = list.length % 3 === 2 && due.length > 0;
+      const isTurn = due.length > 0 && (list.length % 3 === 2 || size - list.length <= due.length);
       list.push((isTurn || others.length === 0 ? due : others).shift());
     }
     return list.map((x) => x.q);

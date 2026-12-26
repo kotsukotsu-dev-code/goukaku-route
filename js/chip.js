@@ -52,7 +52,7 @@ window.FE = window.FE || {};
   };
 
   // 開始画面のせりふ。上にあるものほど優先する
-  FE.chipGreeting = function ({ goals, answers, weak, backupDue, now, daysLeft, mock }) {
+  FE.chipGreeting = function ({ goals, answers, weak, backupDue, isAtRisk, now, daysLeft, mock }) {
     if (mock) return { mood: "cheer", text: `科目${mock.exam}の模試が途中です。下の「模試の続き」を押すと、止めたところから始められます。` };
     if (answers.length === 0) {
       return { mood: "hello", text: `はじめまして、案内役のチップです。基板のマスが、1つずつ試験の分野になっています。まずは${goals[0].goal === null ? "10問、いっしょに解いて" : "今日の目標から、始めて"}みませんか？` };
@@ -80,6 +80,7 @@ window.FE = window.FE || {};
       return { mood: "cheer", text: `${done}いま伸びしろが大きいのは「${worst.name}」です。「苦手」を選ぶと、まとめて練習できます。` };
     }
     if (today > 0) return { mood: "happy", text: `${done}その調子です！` };
+    if (isAtRisk) return { mood: "normal", text: "学習記録を消えにくくする方法があります。画面の下のほうの案内を見てくださいね。" };
     return { mood: "normal", text: "今日はどのマスに進みますか？ 迷ったら「すべての分野」がおすすめです。" };
   };
 

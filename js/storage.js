@@ -11,6 +11,7 @@ window.FE = window.FE || {};
   const EXAM_DATE = "fe-study-exam-date";
   const EXAM_DATE_AT = "fe-study-exam-date-at"; // 受験日を選んだ日時(ms)。どの端末で選んだ日が新しいかを比べる
   const MOCK = "fe-study-mock"; // 途中の模試
+  const LAST = "fe-study-last"; // ふだんの学習の、いちばん新しい結果。成績の画面から開き直すために残す
   const VERSION = 1;
 
   const isCount = (n) => Number.isFinite(n) && n >= 0;
@@ -96,6 +97,9 @@ window.FE = window.FE || {};
   const loadMock = () => localStorage.getItem(MOCK);
   const saveMock = (text) => localStorage.setItem(MOCK, text);
 
+  const loadLast = () => localStorage.getItem(LAST);
+  const saveLast = (text) => localStorage.setItem(LAST, text);
+
   const totalMs = (d) => d.sessions.reduce((sum, s) => sum + s.ms, 0);
 
   // 読み込んだ記録を今の記録に足す。同じ解答・同じ学習は二重に数えない
@@ -143,5 +147,5 @@ window.FE = window.FE || {};
   }
   const saveExamDate = (text) => setExamDate(text, Date.now());
 
-  FE.storage = { loadExamDate, saveExamDate, setExamDate, examDateAt, loadMock, saveMock, finishMock, check, load, addAnswer, setUnsure, saveSession, totalMs, merge, exportText };
+  FE.storage = { loadExamDate, saveExamDate, setExamDate, examDateAt, loadMock, saveMock, finishMock, loadLast, saveLast, check, load, addAnswer, setUnsure, saveSession, totalMs, merge, exportText };
 })(window.FE);

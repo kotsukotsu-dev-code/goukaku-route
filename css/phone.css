@@ -116,11 +116,13 @@ html.phone {
   .sync .row .link { padding: 10px 16px; }
   .home:has(.login input:focus) .start { display: none; } /* 文字を入れている間は、下の帯をよけて欄を広く見せる */
 
-  .backup dl { display: block; margin-top: 12px; }
-  .backup dd { margin: 6px 0 16px; }
-  .backup dd:last-child { margin-bottom: 0; }
-  .backup [data-status] { display: block; margin: 0; }
-  .backup dt button { justify-content: center; }
+  .keep { margin-top: 16px; }
+  .keep h2 { font-size: 18px; }
+  .keep ol { margin: 10px 0; padding-left: 1.5em; }
+  .keep li { margin-bottom: 6px; }
+  .backup .about p { font-size: 15px; }
+  .backup .acts { grid-template-columns: 1fr; gap: 10px; }
+  .backup .acts b { font-size: 17px; }
 
   /* ---------- ようこそ・受験日 ---------- */
 

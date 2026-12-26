@@ -237,7 +237,7 @@
     const daysLeft = examDate() && FE.daysBetween(now, examDate());
     const goals = goalsOf(answers, daysLeft, now);
     const rests = restsOf(goals);
-    const greeting = FE.chipGreeting({ goals, answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), now, daysLeft, mock: savedMock });
+    const greeting = FE.chipGreeting({ goals, answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), isAtRisk: isAtRisk(), now, daysLeft, mock: savedMock });
     const streak = FE.streak(answers, now);
 
     app.className = "home";
@@ -484,10 +484,10 @@
 
   function backupStatus(answers, now) {
     const last = lastExport();
-    if (!last) return "まだ書き出していません。";
+    if (!last) return "まだ書き出していません";
     const days = FE.daysBetween(last, now);
     const fresh = answers.filter((a) => a[3] > last).length;
-    return `前回の書き出しは${days === 0 ? "今日" : days + "日前"}です${fresh > 0 ? `（そのあとに${fresh}問解答）` : ""}。`;
+    return `前回の書き出し：${days === 0 ? "今日" : days + "日前"}${fresh > 0 ? `（そのあと${fresh}問）` : ""}`;
   }
 
   const fileName = (ms) => {
@@ -508,16 +508,37 @@
   }
   const recordFile = (text, now) => new File([text], fileName(now), { type: "application/json" });
 
+  // iPhone の Safari で開いている（ホーム画面から開いていない）か。7日間使わないと、記録が消されることがある
+  const isAtRisk = () => FE.view.isPhone() && navigator.standalone === false;
+
+  const keepHtml = () => (isAtRisk() ? `<section class="panel keep">
+        <h2>記録を消えにくくする</h2>
+        <p>Safariは、7日間使わないサイトの記録を消すことがあります。ホーム画面に追加して、そこから開くと消えにくくなります。</p>
+        <ol>
+          <li>下の「ファイルに書き出す」で、今の記録を保存する</li>
+          <li>Safariの共有ボタン（四角に上向きの矢印）から、「ホーム画面に追加」を選ぶ</li>
+          <li>ホーム画面の「合格ルート」を開き、「ファイルから読み込む」で、1のファイルを選ぶ</li>
+        </ol>
+        <p class="note">Safariとホーム画面では、記録が別になります。追加したあとは、いつもホーム画面から開いてください。</p>
+      </section>` : "");
+
   function backupHtml(answers, now) {
-    return `<section class="panel backup">
-        <h2>学習記録のバックアップ</h2>
-        <p>${FE.sync.isOn() ? "" : "記録はこのブラウザの中だけにあります。"}控えのファイルがあれば、消えても元に戻せます。</p>
-        <dl>
-          <dt><button type="button" data-act="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg>ファイルに書き出す</button></dt>
-          <dd>${canShare(recordFile("{}", now)) ? "押したあと、「“ファイル”に保存」を選んでください。" : `控えを${downloadPlace()}に保存します。`}週に1回が目安です。<span data-status>${backupStatus(answers, now)}</span></dd>
-          <dt><button type="button" data-act="import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11zM12 17v-5M9.5 14l2.5-2.5 2.5 2.5"/></svg>ファイルから読み込む</button></dt>
-          <dd>控えを選ぶと、記録が元に戻ります。今の記録は消えません。</dd>
-        </dl>
+    // ボタンの中に、名前と短い説明をまとめて入れる
+    const act = (name, path, label, note) => `<button type="button" data-act="${name}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
+            <span><b>${label}</b><small>${note}</small></span>
+          </button>`;
+    const place = canShare(recordFile("{}", now)) ? "「“ファイル”に保存」を選ぶ" : "「ダウンロード」に保存";
+    return `${keepHtml()}<section class="panel backup">
+        <div class="about">
+          <h2>学習記録のバックアップ</h2>
+          <span class="last" data-status>${backupStatus(answers, now)}</span>
+          <p>${FE.sync.isOn() ? "" : "記録はこのブラウザの中だけにあります。"}控えがあれば、消えても戻せます。</p>
+        </div>
+        <div class="acts">
+          ${act("export", "M12 4v11M7 10.5l5 5 5-5M4 20h16", "ファイルに書き出す", `${place}・週に1回が目安`)}
+          ${act("import", "M3 19V5h6l2 3h10v11zM12 17v-5M9.5 14l2.5-2.5 2.5 2.5", "ファイルから読み込む", "控えから元に戻す・今の記録は残る")}
+        </div>
         <input type="file" accept=".json,application/json" hidden>
       </section>`;
   }
@@ -691,6 +712,9 @@
     const result = { id: q.id, order, chosen, correct, category: q.category, at, unsure: false };
     session.chosen = chosen;
     session.results.push(result);
+    const isPhone = FE.view.isPhone();
+    const topOf = () => $(".choices").children[place].getBoundingClientRect().top;
+    const from = isPhone ? topOf() : 0;
     const record = [q.id, chosen, correct ? 1 : 0, at];
     if (!save(() => FE.storage.addAnswer(record))) session.unsaved.push(record);
     saveTime();
@@ -715,6 +739,7 @@
       ${FE.explanationHtml(q, order)}`;
     FE.bindUnsure(answer, result, (isOn) => save(() => FE.storage.setUnsure(q.id, at, isOn)));
     answer.scrollTop = 0;
+    if (isPhone) FE.view.showJudged(app, topOf() - from);
     $("[data-act=next]").addEventListener("click", next);
     focusMain();
   }
@@ -735,14 +760,38 @@
     session = null;
     if (results.length === 0) return showHome();
     syncNow();
-    showDone({ exam: isGoal ? examOf(results[0]) : setting.exam, isGoal, results, unsaved, ms });
+    const done = { exam: isGoal ? examOf(results[0]) : setting.exam, isGoal, name: isGoal ? "今日の目標" : targetName(), setting: { ...setting }, results, ms };
+    try {
+      FE.storage.saveLast(JSON.stringify(done));
+    } catch (e) {
+      // 残せなくても、今の結果は見られる
+    }
+    enterFrom = Date.now() + 600;
+    showDone({ ...done, unsaved });
+  }
+
+  // 前回の結果。なければ null（形がおかしいものも、ないものとして扱う）
+  function lastDone() {
+    try {
+      const done = JSON.parse(FE.storage.loadLast());
+      const byId = new Map(FE.questions.map((q) => [q.id, q]));
+      const marks = new Map(readRecord().answers.map((a) => [a[0] + "@" + a[3], a[4] === 1])); // 「自信なし」は、あとから付け外しできる
+      const results = done.results.filter((r) => {
+        const n = byId.get(r.id)?.choices.length;
+        return n && r.order.length === n && r.order.includes(r.chosen);
+      }).map((r) => ({ ...r, unsure: marks.get(r.id + "@" + r.at) ?? r.unsure }));
+      if (results.length === 0 || !done.setting || !["A", "B"].includes(done.exam)) return null;
+      return { ...done, name: done.isGoal ? "目標" : done.name, results, unsaved: [], isPast: true };
+    } catch (e) {
+      return null;
+    }
   }
 
   const examOf = (result) => FE.questions.find((q) => q.id === result.id).exam;
 
   // exam は、下に出す「これまでの成績」の科目。「目標」では科目Aと科目Bが混ざるので、得点は科目ごとに出す
   function showDone(done) {
-    const { exam, isGoal, results, unsaved, ms } = done;
+    const { exam, isGoal, name, isPast, results, unsaved, ms } = done;
     const record = readRecord();
     const answers = record.answers.concat(unsaved);
     const stats = FE.stats(exam, answers);
@@ -751,7 +800,7 @@
     const isBoth = byExam.length > 1;
     const left = isGoal ? restsNow(answers).reduce((n, r) => n + r.rest, 0) : 0;
     // 苦手や復習の問題をすべて片付けたら、「同じ条件」の相手がいなくなる
-    const canGoOn = isGoal ? left > 0 : poolFor(exam, setting.category, answers).length > 0;
+    const canGoOn = isGoal ? left > 0 : poolFor(exam, done.setting.category, answers).length > 0;
     const review = FE.toReview(results);
     // 「最初の画面へ」は、PC版ではどの画面でも右上に置く。スマホ版の結果の画面では、ほかのボタンと並べる
     const isPhone = FE.view.isPhone();
@@ -760,12 +809,12 @@
     app.className = "done";
     app.innerHTML = `
       <header class="top">
-        <h1>${isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
+        <h1>${isPast ? "前回の結果" : isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
         ${isPhone ? "" : home}
       </header>
-      ${FE.resultHtml(byExam.map((x) => ({ title: `科目${x.exam}・${isGoal ? "今日の目標" : targetName()}　今回の得点`, correct: correctCount(x.results), n: x.results.length })), [
+      ${FE.resultHtml(byExam.map((x) => ({ title: `科目${x.exam}・${name}　${isPast ? "" : "今回の"}得点`, correct: correctCount(x.results), n: x.results.length })), [
         ["正解", `${correct}<small> / ${results.length}問</small>`],
-        ["今回の学習時間", FE.formatTime(ms)],
+        [isPast ? "学習時間" : "今回の学習時間", FE.formatTime(ms)],
         ["学習時間の累計", FE.formatTime(FE.storage.totalMs(record))],
       ])}
       <nav class="actions">
@@ -783,7 +832,10 @@
       const b = e.target.closest("[data-index]");
       if (b) mock.startReview(results, Number(b.dataset.index), back);
     });
-    if (canGoOn) $("[data-act=again]").addEventListener("click", startSession);
+    if (canGoOn) $("[data-act=again]").addEventListener("click", () => {
+      Object.assign(setting, done.setting);
+      startSession();
+    });
     for (const tab of app.querySelectorAll("[data-exam]")) {
       tab.addEventListener("click", () => {
         const y = window.scrollY; // 科目を変えても、見ている場所を動かさない
@@ -800,6 +852,7 @@
   function showScore(exam) {
     enterPage();
     const stats = FE.stats(exam, readRecord().answers);
+    const last = lastDone();
     showNotice("");
     app.className = "score-page";
     app.innerHTML = `
@@ -807,12 +860,14 @@
         <h1>これまでの成績</h1>
         ${tabsHtml(exam)}
         ${weakButton(stats)}
+        ${last ? `<button type="button" data-act="last">前回の結果</button>` : ""}
         <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
       </header>
       ${FE.reportHtml(exam, stats, null)}`;
     for (const tab of app.querySelectorAll("[data-exam]")) {
       tab.addEventListener("click", () => showScore(tab.dataset.exam));
     }
+    $("[data-act=last]")?.addEventListener("click", () => showDone(last));
     bindActions(exam);
     window.scrollTo(0, 0);
     $("[aria-pressed=true]").focus({ preventScroll: true });
@@ -884,6 +939,14 @@
     box.scrollBy({ top: step * box.clientHeight * 0.8, behavior: isCalm ? "auto" : "smooth" });
   }
 
+  // Enter を押し続けたときや、結果が出た直後に続けて押したときに、結果を見ないまま次の学習が始まるのを防ぐ
+  let enterFrom = 0; // 結果の画面では、この日時まで Enter を受け付けない
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !(e.repeat || (app.className === "done" && Date.now() < enterFrom))) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
   document.addEventListener("keydown", (e) => {
     if (!session || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === "KeyP") {
@@ -935,4 +998,6 @@
     showNotice("このブラウザの設定では学習記録を保存できません。問題は解けますが、閉じると記録が消えます。");
   }
   syncNow();
+  // スマホでは、記録をなるべく消さないようにブラウザへ頼んでおく。断られても、そのまま使える
+  if (FE.view.isPhone()) navigator.storage?.persist?.().catch(() => {});
 })(window.FE);

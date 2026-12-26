@@ -115,6 +115,24 @@ window.FE = window.FE || {};
     const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top, behavior: isCalm ? "auto" : "smooth" });
   }
+  // 答えると、選択肢に理由が付いて縦に伸びる。押した選択肢が指の下から動いた分（moved）だけ画面を送り、
+  // そのうえで、自分の答えと正解の両方が見える所まで動かす
+  FE.view.showJudged = function (app, moved) {
+    const GAP = 10;
+    const top = barHeight(app) + GAP;
+    const bottom = app.querySelector(".judged").getBoundingClientRect().top - GAP;
+    const boxes = [...app.querySelectorAll(".choice.right, .choice.wrong")].map((x) => x.getBoundingClientRect());
+    const first = boxes[0].top - moved;
+    const last = boxes.at(-1).bottom - moved;
+    let step = 0;
+    if (last - first > bottom - top || first < top) step = first - top; // 入りきらないときは、上にあるほうの頭からそろえる
+    else if (last > bottom) step = last - bottom;
+    window.scrollBy(0, moved + step);
+    // 2つが離れすぎて下のほうがほとんど見えないなら、自分の答えを見せる（正解の記号は、下の帯に出ている）
+    const mine = app.querySelector(".choice.wrong")?.getBoundingClientRect();
+    if (mine && mine.top > bottom - 60) window.scrollBy(0, Math.min(mine.bottom - bottom, mine.top - top));
+    nameJump(app);
+  };
   function nameJump(app) {
     const button = app.querySelector("[data-act=jump]");
     const name = button && (isAtAnswer(app) ? "問題へ" : "解説へ");
