@@ -81,7 +81,7 @@ html.phone {
   .course + .course { margin-top: 26px; }
   .course legend { float: none; padding: 0 6px; font-size: 18px; }
   .course legend small { margin-left: 8px; font-size: 13px; }
-  .whole { justify-content: flex-start; margin: 32px 6px 18px; } /* 上のすき間に、チップのコマが立つ */
+  .whole { justify-content: flex-start; margin: 32px 6px 18px; } /* 上のすき間に、チップのコマが座る */
   .pill { padding: 9px 10px; font-size: 13px; white-space: nowrap; } /* 3つが1列に入る大きさ */
   .cells { row-gap: 16px; }
   .cell { grid-row: var(--row); grid-column: var(--column); font-size: 11.5px; line-height: 1.35; }
@@ -125,7 +125,7 @@ html.phone {
 
   .welcome { padding: 20px var(--side) calc(24px + var(--bottom)); }
   .hero { max-width: 400px; margin: 0 auto; }
-  .hero .chip { width: 33.33%; }
+  .hero .chip { width: 24%; }
   .traces circle { stroke-width: 3; }
   .traces path { stroke-width: 2.5; }
   .traces text { font-size: 13px; }

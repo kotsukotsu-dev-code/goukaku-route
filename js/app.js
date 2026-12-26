@@ -305,7 +305,7 @@
       movePiece();
     };
     form.addEventListener("change", (e) => {
-      $(".piece").classList.add("moves"); // 選び直したときだけ動かす
+      $(".piece").classList.add("glides"); // 選び直したときだけ動かす
       if (e.target.name === "target") {
         const [exam, category] = e.target.value.split(":");
         setting.exam = exam;
@@ -324,8 +324,11 @@
       e.preventDefault();
       startSession();
     });
+    let { mood } = greeting;
     for (const button of app.querySelectorAll("[data-act=trivia]")) {
       button.addEventListener("click", () => {
+        mood = mood === "cheer" ? "happy" : "cheer"; // 押すたびに、チップの表情を変える
+        $(".hello .chip-button").innerHTML = FE.chipSvg(mood);
         $(".bubble p").innerHTML = FE.chipTrivia();
         $(".bubble .link").textContent = "もう1つ聞く";
       });
@@ -350,7 +353,7 @@
     $(".primary").focus({ preventScroll: true });
   }
 
-  // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に立たせる）に置く
+  // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に座らせる）に置く
   function movePiece() {
     const piece = $(".piece");
     const chosen = piece && ($("input[name=target]:checked") || $(".pill.on input"));
@@ -359,7 +362,7 @@
     const pill = chosen.closest(".pill");
     const isPhone = FE.view.isPhone();
     const at = (pill || chosen.closest(".cell").querySelector(".pad")).getBoundingClientRect();
-    const [x, y] = !pill ? [at.right - 18, at.top - 24]
+    const [x, y] = !pill ? [at.right - 18, at.top - 16]
       : isPhone ? [at.right - 52, at.top - 30]
       : [pill.parentElement.firstElementChild.getBoundingClientRect().left - 46, at.top - 5];
     piece.style.transform = `translate(${x - board.left}px, ${y - board.top}px)`;

@@ -117,12 +117,26 @@ kbd {
 .stats small { font-size: 15px; font-weight: normal; }
 
 .chip { display: block; width: 100%; }
-.chip .pins { fill: #b9c2c9; }
-.chip .shell { fill: var(--main); }
-.chip .notch { fill: #46535f; }
-.chip .cheek { fill: #ef8a78; }
-.chip .face { fill: #fff; }
-.chip .line { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+.chip :is(.wire, .arm, .shut, .mouth, .nose, .ear, .charm) { stroke-linecap: round; stroke-linejoin: round; }
+.chip .fur { fill: var(--main); }
+.chip .arm { fill: none; stroke: var(--main); stroke-width: 15; }
+.chip .white { fill: #fff; }
+.chip .paw { fill: #fff; stroke: var(--main); stroke-width: 2.8; }
+.chip .iris { fill: #7fe3b5; }
+.chip .shut { fill: none; stroke: #7fe3b5; stroke-width: 4.5; }
+.chip .skin { fill: #f2917d; }
+.chip .ear { fill: #f2917d; stroke: #f2917d; stroke-width: 3.4; }
+.chip .nose { fill: #f2917d; stroke: #f2917d; stroke-width: 2.4; }
+.chip .mouth { fill: none; stroke: var(--main); stroke-width: 2.4; }
+.chip .mouth.open { fill: #9c2b1b; }
+.chip .collar { fill: var(--lit); }
+.chip .charm { fill: #ffcf4a; }
+.chip .charm path { stroke: #ffcf4a; stroke-width: 1.9; }
+.chip .charm .core { fill: #e0a42a; }
+.chip .wire { fill: none; stroke: var(--lit); stroke-width: 7; }
+.chip .tail circle { fill: #fff; stroke: var(--lit); stroke-width: 5.4; }
+.chip .tail.lit circle { fill: var(--lit); }
+.chip .edge { display: none; }
 
 .home { max-width: 1480px; }
 .home .top { margin-bottom: 8px; }
@@ -223,10 +237,12 @@ label.cell:hover .pad { background: var(--soft); }
 .legend { color: var(--sub); font-size: 13px; }
 .piece { position: absolute; left: 0; top: 0; width: 40px; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .piece.moves { transition: transform 0.25s ease-out; }
+  .piece.glides { transition: transform 0.25s ease-out; }
 }
 /* 盤面の上でもコマの形が見えるよう、白でふちどる */
-.piece .shell { stroke: #fff; stroke-width: 6; paint-order: stroke; }
+.piece .edge { display: block; fill: #fff; stroke: #fff; stroke-width: 6; }
+.piece .edge .wire { stroke: #fff; stroke-width: 13; }
+.piece .edge circle { stroke-width: 11.4; }
 
 /* 大きい画面では、盤面も大きくする */
 @media (min-width: 1600px) {
@@ -308,10 +324,11 @@ label.cell:hover .pad { background: var(--soft); }
 
 .welcome { width: 100%; max-width: 1280px; margin: auto; padding: 24px; text-align: center; }
 .hero { position: relative; }
-.hero .chip { position: absolute; left: 50%; top: 50%; width: 15%; transform: translate(-50%, -50%); }
+.hero .chip { position: absolute; left: 50%; top: 49%; width: 14%; transform: translate(-50%, -50%); }
 .traces { display: block; width: 100%; }
 .traces path { fill: none; stroke: var(--lit); stroke-width: 4; }
 .traces circle { fill: var(--page); stroke: var(--lit); stroke-width: 4; }
+.traces .hub { fill: var(--panel); }
 .traces text { fill: var(--ink); font-size: 21px; font-weight: 600; }
 .welcome h1 { font-size: 52px; font-weight: 800; letter-spacing: 0.06em; }
 .welcome > p { margin: 4px 0 24px; font-size: 18px; }

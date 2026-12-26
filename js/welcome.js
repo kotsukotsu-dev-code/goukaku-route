@@ -9,23 +9,23 @@ window.FE = window.FE || {};
 
   // ---------- ようこそ ----------
 
-  // チップから分野の名前へのびる配線。左に5本、右に5本
+  // チップが座る大きな端子から、分野の名前へのびる配線。左に5本、右に5本
   function traces() {
     const names = [...Object.values(FE.MAJORS), "科目B プログラム"];
     return names.map((name, i) => {
       const isLeft = i < 5;
       const side = isLeft ? -1 : 1;
       const step = (i % 5) - 2;
-      const y0 = 170 + step * 15;
+      const y0 = 170 + step * 13;
       const y1 = 170 + step * 66;
       const x = (n) => 600 + side * n;
-      return `<g><path d="M${x(45)} ${y0}H${x(72)}L${x(72 + Math.abs(y1 - y0))} ${y1}H${x(290)}"/>
+      return `<g><path d="M${x(80)} ${y0}H${x(112)}L${x(112 + Math.abs(y1 - y0))} ${y1}H${x(290)}"/>
         <circle cx="${x(298)}" cy="${y1}" r="8"/>
         <text x="${x(318)}" y="${y1 + 8}" text-anchor="${isLeft ? "end" : "start"}">${name}</text></g>`;
-    }).join("");
+    }).join("") + `<circle class="hub" cx="600" cy="170" r="94"/>`;
   }
 
-  // スマホ版。チップの左右の足から5本ずつ出て、まっすぐ上下に分かれ、分野の名前へつながる
+  // スマホ版。端子の左右から5本ずつ出て、まっすぐ上下に分かれ、分野の名前へつながる
   function phoneTraces() {
     const names = [...Object.values(FE.MAJORS), "科目B プログラム"];
     const CX = 180;
@@ -37,15 +37,15 @@ window.FE = window.FE || {};
       const y0 = CY + step * 8;
       const y1 = CY + step * 54;
       const down = Math.sign(step);
-      const lane = Math.abs(step) === 2 ? 56 : 65; // 遠くへ行く線ほど、チップの近くで曲がる
+      const lane = Math.abs(step) === 2 ? 59 : 68; // 遠くへ行く線ほど、端子の近くで曲がる
       const cut = 6;
       const bend = step === 0 ? "" : `H${x(lane - cut)}L${x(lane)} ${y0 + down * cut}V${y1 - down * cut}L${x(lane + cut)} ${y1}`;
       const lines = name.length <= 6 ? [name] : FE.nameParts(name);
       const top = y1 + 4.5 - (lines.length - 1) * 8;
-      return `<g><path d="M${x(34)} ${y0}${bend}H${x(76)}"/>
+      return `<g><path d="M${x(40)} ${y0}${bend}H${x(76)}"/>
         <circle cx="${x(81)}" cy="${y1}" r="5"/>
         <text text-anchor="${side < 0 ? "end" : "start"}">${lines.map((t, k) => `<tspan x="${x(92)}" y="${top + k * 16}">${t}</tspan>`).join("")}</text></g>`;
-    }).join("");
+    }).join("") + `<circle class="hub" cx="${CX}" cy="${CY}" r="50"/>`;
   }
 
   // 配線を1本ずつのばす。動きを減らす設定のPCでは、最初から描き終えた形で出す
@@ -69,7 +69,7 @@ window.FE = window.FE || {};
     app.innerHTML = `
       <div class="hero">
         <svg class="traces" viewBox="${FE.view.isPhone() ? "0 0 360 260" : "0 0 1200 340"}" aria-hidden="true">${FE.view.isPhone() ? phoneTraces() : traces()}</svg>
-        ${FE.chipSvg("happy")}
+        ${FE.chipSvg("hello")}
       </div>
       <h1>ようこそ</h1>
       <p><span class="part">基本情報技術者試験の「合格ルート」へ。</span><span class="part">分野を順番につないで、合格を目指しましょう。</span></p>
