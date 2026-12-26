@@ -24,7 +24,9 @@ window.FE = window.FE || {};
 
   const icon = (name) => (name ? FE.icon(name) : "");
   const cls = (...names) => names.filter(Boolean).join(" ");
-  const inner = (p) => `${icon(p.icon)}${p.title ? `<b>${p.title}</b>` : ""}${p.sub ? `<span>${p.sub}</span>` : ""}`;
+  // 箱や登場人物のアイコンは、色の付いた丸い台に載せる
+  const badge = (name) => (name ? `<i class="il-badge">${FE.icon(name)}</i>` : "");
+  const inner = (p) => `${badge(p.icon)}${p.title ? `<b>${p.title}</b>` : ""}${p.sub ? `<span>${p.sub}</span>` : ""}`;
 
   // ---------- 文字と箱（HTML） ----------
 
@@ -184,8 +186,13 @@ window.FE = window.FE || {};
   const widthOf = (text, size) => [...text].reduce((w, c) => w + (c.charCodeAt(0) < 0x2000 || (c >= "｡" && c <= "ﾟ") ? 0.58 : 1), 0) * size;
   const round = (v) => Math.round(v * 10) / 10;
   const svg = (box, body) =>
-    `<svg class="il-svg" viewBox="${box.map(round).join(" ")}" style="max-width:${round(box[2])}px" aria-hidden="true">${body}</svg>`;
+    `<svg class="il-svg" viewBox="${box.map(round).join(" ")}" style="--w:${round(box[2])}px" aria-hidden="true">${body}</svg>`;
 
+  // 丸い台の半径と、台の下から文字までの間
+  const BADGE = 22, UNDER = 5;
+
+  // up・down は、線が通る高さ y から上端・下端までの長さ。枠のないアイコンでは、y は丸い台の中心で、文字はその下に付く。
+  // こうすると、文字の行数が違っても、同じ段のアイコンの高さがそろい、横の線が台の中心を通る
   // 点の形と大きさ。短い文字は丸、長い文字は角丸の箱、文字なしは小さな丸。先頭の "_" は枠なし、"<" はひし形、"[" は箱
   function makeNode([id, x, y, text]) {
     const m = /^([*!~]?)([_<[(]?)([\s\S]*)$/.exec(text);
@@ -194,24 +201,14 @@ window.FE = window.FE || {};
     const widest = Math.max(0, ...lines.map((t, i) => widthOf(t, i || !p.title ? 12 : FONT)));
     let shape = { _: "none", "<": "diamond", "[": "rect", "(": "circle" }[m[2]];
     if (!shape) shape = p.icon ? "none" : widest <= 28 && lines.length === 1 ? "circle" : "rect";
-    const tall = lines.length * 17 + (p.icon ? 32 : 0);
+    const tall = lines.length * 17 + (p.icon ? BADGE * 2 + UNDER : 0);
     let w = widest + 20, h = tall + 12;
     if (shape === "circle") w = h = Math.max(34, widest + 14);
     if (!lines.length && !p.icon) [w, h, shape] = [14, 14, "circle"];
     if (shape === "diamond") [w, h] = [widest * 1.45 + 24, tall * 1.7 + 18];
-    if (shape === "none") [w, h] = [Math.max(widest + 6, p.icon ? 38 : 0), tall + 4];
-    return { id, x, y, w, h, shape, state: p.state, icon: p.icon, lines, hasTitle: !!p.title, tall, off: 0 };
-  }
-
-  // 同じ段に並ぶ、枠のないアイコンの上端をそろえる。文字の行数が違っても、絵の高さがずれないようにする。
-  // 動かすのは絵と文字だけ（off）。線は元の高さ y を通すので、傾かない
-  function alignRows(list) {
-    const rows = new Map();
-    for (const n of list) if (n.icon && n.shape === "none") rows.set(n.y, [...(rows.get(n.y) || []), n]);
-    for (const row of rows.values()) {
-      const tallest = Math.max(...row.map((n) => n.tall));
-      for (const n of row) n.off = (n.tall - tallest) / 2;
-    }
+    if (shape === "none") [w, h] = [Math.max(widest + 6, p.icon ? BADGE * 2 : 0), tall + 4];
+    const isBare = shape === "none" && !!p.icon;
+    return { id, x, y, w, h, shape, state: p.state, icon: p.icon, lines, hasTitle: !!p.title, tall, isBare, up: isBare ? BADGE : h / 2, down: isBare ? tall - BADGE + 2 : h / 2 };
   }
 
   function drawNode(n) {
@@ -222,11 +219,11 @@ window.FE = window.FE || {};
       diamond: `<path d="M${n.x} ${n.y - n.h / 2}L${n.x + n.w / 2} ${n.y}L${n.x} ${n.y + n.h / 2}L${n.x - n.w / 2} ${n.y}z"/>`,
       none: "",
     }[n.shape];
-    let y = n.y + n.off - n.tall / 2;
+    let y = n.isBare ? n.y - BADGE : n.y - n.tall / 2;
     let body = "";
     if (n.icon) {
-      body += `<g transform="translate(${n.x - 15} ${y}) scale(1.25)"><path class="il-icon" d="${FE.ICONS[n.icon]}"/></g>`;
-      y += 32;
+      body += `<circle class="il-badge" cx="${n.x}" cy="${round(y + BADGE)}" r="${BADGE}"/><g transform="translate(${n.x - 13.2} ${round(y + BADGE - 13.2)}) scale(1.1)"><path class="il-icon" d="${FE.ICONS[n.icon]}"/></g>`;
+      y += BADGE * 2 + UNDER;
     }
     n.lines.forEach((t, i) => {
       body += `<text class="${i || !n.hasTitle ? "small" : ""}" x="${n.x}" y="${round(y + 13.5)}">${t}</text>`;
@@ -238,11 +235,21 @@ window.FE = window.FE || {};
   // 点の中心から (dx, dy) の向きに出た線が、点のふちに当たる所
   function rim(n, dx, dy) {
     const d = Math.hypot(dx, dy) || 1;
+    if (n.isBare) {
+      // 台のふち。線が下の文字を通るなら、文字の範囲を出た所まで延ばす
+      let t = (BADGE + 4) / d;
+      const top = BADGE, bottom = n.down + 3, half = n.w / 2 + 3;
+      if (n.lines.length && dy > 0) {
+        const t0 = top / dy, t1 = Math.min(bottom / dy, dx ? half / Math.abs(dx) : Infinity);
+        if (t1 > t0) t = Math.max(t, t1);
+      }
+      return [n.x + dx * t, n.y + dy * t];
+    }
     const gap = n.shape === "none" ? 3 : 0;
     let t;
     if (n.shape === "circle") t = n.w / 2 / d;
     else if (n.shape === "diamond") t = 1 / (Math.abs(dx) / (n.w / 2) + Math.abs(dy) / (n.h / 2));
-    else t = Math.min(dx ? (n.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (n.h / 2 + gap + Math.sign(dy) * n.off) / Math.abs(dy) : Infinity);
+    else t = Math.min(dx ? (n.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (n.h / 2 + gap) / Math.abs(dy) : Infinity);
     return [n.x + dx * t, n.y + dy * t];
   }
 
@@ -264,7 +271,7 @@ window.FE = window.FE || {};
     };
     let p = back(a, m[3] === "<>"), q = back(b, m[3] !== "-");
     if (isTree) {
-      const foot = [a.x, a.y + a.off + a.h / 2 + 3], top = [b.x, b.y + b.off - b.h / 2 - 3];
+      const foot = [a.x, a.y + a.down + 3], top = [b.x, b.y - b.up - 3];
       const isBareA = a.shape === "none", isBareB = b.shape === "none";
       const to = isBareB ? top : [b.x, b.y];
       p = isBareA ? foot : rim(a, to[0] - a.x, to[1] - a.y);
@@ -284,12 +291,13 @@ window.FE = window.FE || {};
 
   // 点は [名前, 横, 縦, "文字"]、線は drawEdge を見る
   function graph(points, edges = [], isTree = false) {
-    const list = points.map(makeNode);
-    alignRows(list);
+    // アイコンは台の分だけ背が高いので、縦の間隔を広げて、上下の段が重ならないようにする
+    const isTall = !isTree && points.some((p) => makeNode(p).icon);
+    const list = points.map(([id, x, y, text]) => makeNode([id, x, isTall ? y * 1.4 : y, text]));
     const nodes = Object.fromEntries(list.map((n) => [n.id, n]));
     const drawn = edges.map((e) => drawEdge(e, nodes, isTree));
     const labels = drawn.map((e) => e.label).filter(Boolean);
-    const sides = [...list.map((n) => ({ ...n, y: n.y + n.off })), ...drawn.map((e) => e.middle), ...labels.map((l) => ({ ...l, h: 18 }))];
+    const sides = [...list.map((n) => ({ x: n.x, w: n.w, y: n.y + (n.down - n.up) / 2, h: n.up + n.down })), ...drawn.map((e) => e.middle), ...labels.map((l) => ({ ...l, h: 18 }))];
     const x0 = Math.min(...sides.map((n) => n.x - n.w / 2)) - 4, x1 = Math.max(...sides.map((n) => n.x + n.w / 2)) + 4;
     const y0 = Math.min(...sides.map((n) => n.y - n.h / 2)) - 4, y1 = Math.max(...sides.map((n) => n.y + n.h / 2)) + 4;
     return svg([x0, y0, x1 - x0, y1 - y0], `<defs>${TIPS}</defs>${drawn.map((e) => e.line).join("")}${list.map(drawNode).join("")}${labels.map((l) => l.html).join("")}`);
@@ -299,13 +307,15 @@ window.FE = window.FE || {};
   function tree(root) {
     const points = [], edges = [];
     let id = 0;
-    const depths = [];
+    const depths = []; // 段ごとの、いちばん大きい up と down
     (function measure(node, depth) {
       const text = Array.isArray(node) ? node[0] : node;
-      if (text) depths[depth] = Math.max(depths[depth] || 0, makeNode(["x", 0, 0, text.replace(/^[^|]*?>/, "")]).h);
+      const n = text && makeNode(["x", 0, 0, text.replace(/^[^|]*?>/, "")]);
+      const now = depths[depth] || { up: 0, down: 0 };
+      if (n) depths[depth] = { up: Math.max(now.up, n.up), down: Math.max(now.down, n.down) };
       if (Array.isArray(node)) node.slice(1).forEach((c) => measure(c, depth + 1));
     })(root, 0);
-    const yOf = (depth) => depths.slice(0, depth).reduce((s, h) => s + h + 26, 0) + depths[depth] / 2;
+    const yOf = (depth) => depths.slice(0, depth).reduce((s, d) => s + d.up + d.down + 30, 0) + depths[depth].up;
     function place(node, depth, left) {
       const [raw, ...children] = Array.isArray(node) ? node : [node];
       if (raw === "") return { width: 40 };
@@ -428,7 +438,7 @@ window.FE = window.FE || {};
     const spec = illusts[id];
     if (!spec) return "";
     const [caption, ...parts] = spec;
-    return `<figure class="illust">${parts.map(([kind, ...args]) => `<div class="il-part">${KINDS[kind](...args)}</div>`).join("")}<figcaption>${caption}</figcaption></figure>`;
+    return `<figure class="illust"><figcaption><b>ポイント</b><span>${caption}</span></figcaption>${parts.map(([kind, ...args]) => `<div class="il-part">${KINDS[kind](...args)}</div>`).join("")}</figure>`;
   };
   FE.illustIds = () => Object.keys(illusts);
 })(window.FE);

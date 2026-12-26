@@ -119,7 +119,7 @@ window.FE = window.FE || {};
         : `<div class="exams">${["A", "B"].map((exam) => `<section class="panel">
             <h2>科目${exam}</h2>
             <p class="size"><strong>${FE.MOCK[exam].minutes}</strong>分　<strong>${sizeOf(exam)}</strong>問</p>
-            <p>${about[exam]}</p>
+            <p class="about">${about[exam]}</p>
             <button type="button" class="primary" data-exam="${exam}">科目${exam}の模試を始める</button>
           </section>`).join("")}</div>`;
 

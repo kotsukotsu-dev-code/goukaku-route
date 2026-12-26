@@ -53,13 +53,25 @@ window.FE = window.FE || {};
       ${FE.isSplit(q) && !isJudged ? "" : `<ol class="choices">${FE.choicesHtml(q, order, chosen, isJudged)}</ol>`}
       <p class="source">出典：${q.sources.join("、")}${q.modified ? "（一部改変）" : ""}　※選択肢の順番は毎回変わります</p>`;
 
+  // 解説の1文目は答えの理由なので、「結論」として大きく見せる。
+  // 1文目がタグや「」の途中で終わるときは、段落を丸ごと結論にする
+  function withLead(html) {
+    const whole = /^<p>([\s\S]*?)<\/p>/.exec(html);
+    if (!whole) return html;
+    const first = /^[^。]*。/.exec(whole[1])?.[0] ?? whole[1];
+    const count = (pattern) => (first.match(pattern) || []).length;
+    const isCut = count(/<\w/g) !== count(/<\//g) || count(/[「（]/g) !== count(/[」）]/g);
+    const lead = isCut ? whole[1] : first;
+    const rest = whole[1].slice(lead.length).trim();
+    return `<p class="lead">${lead}</p>${rest ? `<p>${rest}</p>` : ""}${html.slice(whole[0].length)}`;
+  }
+
   FE.explanationHtml = (q, order) => `
-      <h2>解説</h2>
-      ${FE.talkHtml(q.id)}
+      <div class="explain-head"><h2>解説</h2>${FE.talkHtml(q.id)}</div>
       ${FE.illustHtml(q.id)}
-      <div class="body">${relabel(q.explanation, order)}</div>
-      <h2>関連用語</h2>
-      <dl class="terms">${q.terms.map((t) => `<dt>${t.word}</dt><dd>${t.meaning}</dd>`).join("")}</dl>`;
+      <div class="body sheet-card">${withLead(relabel(q.explanation, order))}</div>
+      <section class="sheet-card"><h2>関連用語</h2>
+        <dl class="terms">${q.terms.map((t) => `<div><dt>${t.word}</dt><dd>${t.meaning}</dd></div>`).join("")}</dl></section>`;
 
   // 正解したときに出す「自信なし」のボタン。押すと復習に回す
   const unsureLabel = (isOn) => (isOn ? "✓ 復習に回します" : "自信なし（復習に回す）");
