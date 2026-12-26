@@ -156,7 +156,8 @@ html.phone {
   .score-page .top > button { order: 3; flex: 1 1 100%; }
   .score-page .top > [data-act="home"] { order: 1; flex: none; }
   .score-page .tabs { order: 2; flex: 1 1 100%; }
-  .score-page .tabs button { flex: 1; }
+  :is(.score-page, .done) .tabs button { flex: 1; }
+  .scores.two { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
   .report { display: grid; grid-template-columns: minmax(0, 1fr); }
   .total span { display: block; margin: 0; font-size: 15px; line-height: 1.6; }

@@ -360,7 +360,7 @@ window.FE = window.FE || {};
       app.className = "done";
       app.innerHTML = `
         <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　おつかれさまでした`}</h1>
-        ${FE.resultHtml(`科目${exam}の模試　得点`, correct, n, [
+        ${FE.resultHtml([{ title: `科目${exam}の模試　得点`, correct, n }], [
           ["正解", `${correct}<small> / ${n}問</small>`],
           ["かかった時間", `${FE.formatTime(ms)}`],
           ["答えなかった問題", `${empty}<small> 問</small>`],

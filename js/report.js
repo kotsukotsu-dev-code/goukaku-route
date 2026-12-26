@@ -81,19 +81,26 @@ window.FE = window.FE || {};
     return `<table class="fields${now ? " with-now" : ""}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
-  // facts は [項目名, 値] の並び
-  FE.resultHtml = function (title, correct, n, facts) {
+  function scoreHtml({ title, correct, n }) {
     const score = FE.scoreOf(correct, n);
     const passed = score >= FE.PASS;
-    const chip = FE.chipResult(score);
+    return `<div>
+            <p>${title}</p>
+            <p class="points"><strong class="num">${score}</strong>点
+              <span class="${passed ? "right" : "yet"}">${passed ? "○ 合格ライン到達" : `合格ラインまで、あと${FE.PASS - score}点`}</span></p>
+            <div class="meter" aria-hidden="true"><i style="width:${score / 10}%"></i><b></b></div>
+            <p class="scale" aria-hidden="true"><span>0</span><span>合格ライン 600</span><span>1000</span></p>
+          </div>`;
+  }
+
+  // scores は得点の並び [{ title, correct, n }]。科目Aと科目Bを続けて解いたときは2つになる。facts は [項目名, 値] の並び
+  FE.resultHtml = function (scores, facts) {
+    const sum = (key) => scores.reduce((s, x) => s + x[key], 0);
+    const chip = FE.chipResult(FE.scoreOf(sum("correct"), sum("n")));
     return `<section class="panel result">
         ${FE.chipSvg(chip.mood)}
         <div class="score">
-          <p>${title}</p>
-          <p class="points"><strong class="num">${score}</strong>点
-            <span class="${passed ? "right" : "yet"}">${passed ? "○ 合格ライン到達" : `合格ラインまで、あと${FE.PASS - score}点`}</span></p>
-          <div class="meter" aria-hidden="true"><i style="width:${score / 10}%"></i><b></b></div>
-          <p class="scale" aria-hidden="true"><span>0</span><span>合格ライン 600</span><span>1000</span></p>
+          <div class="scores${scores.length > 1 ? " two" : ""}">${scores.map(scoreHtml).join("")}</div>
           <p>${chip.text}</p>
         </div>
         <dl class="stats">${facts.map(([name, value]) => `<div><dt>${name}</dt><dd class="num">${value}</dd></div>`).join("")}</dl>

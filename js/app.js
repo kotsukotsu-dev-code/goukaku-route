@@ -4,7 +4,7 @@
 (function (FE) {
   "use strict";
 
-  const COUNTS = ["goal", 10, 20, 0]; // "goal" は「今日の目標まで」、0 は「全部」
+  const COUNTS = [10, 20, 0]; // 0 は「全部」
 
   const app = document.getElementById("app");
   const notice = document.getElementById("notice");
@@ -12,7 +12,8 @@
 
   // 開始画面で選んだ条件。終了後に開始画面へ戻っても残す
   // category は分野の番号。0 は「すべての分野」、"weak" は「苦手だけ」、"review" は「復習」（前回間違えたか、自信がなかった問題）
-  const setting = { exam: "A", category: 0, count: "goal" };
+  const setting = { exam: "A", category: 0, count: 10, isGoal: true };
+  // isGoal が true の間は「目標」。分野と問題数は使わず、科目Aと科目Bを、今日の目標の残りの数だけ続けて出す
   let session = null;
 
   function showNotice(text) {
@@ -204,13 +205,13 @@
               ${goal === null ? "" : `<i class="gauge" aria-hidden="true"><i style="width:${Math.min(100, (done * 100) / goal)}%"></i></i>`}</dd>`).join("")}</div>`;
   }
 
-  // 今日の目標まで、あと何問か。目標がないか、達成していれば 0
-  const restOf = (goals, exam) => {
-    const { goal, done } = goals.find((g) => g.exam === exam);
-    return goal === null ? 0 : Math.max(0, goal - done);
-  };
-  // 選んだ問題数。「目標」を選んでいても、目標がないか達成していれば10問にする
-  const chosenCount = (goals) => (setting.count !== "goal" ? setting.count : restOf(goals, setting.exam) || 10);
+  // 今日の目標まで、あと何問か [{ exam, rest }]。目標がないときと、達成した科目は入れない
+  const restsOf = (goals) => goals.filter((g) => g.goal !== null && g.done < g.goal).map(({ exam, done, goal }) => ({ exam, rest: goal - done }));
+
+  function restsNow(answers) {
+    const now = Date.now();
+    return restsOf(goalsOf(answers, examDate() && FE.daysBetween(now, examDate()), now));
+  }
 
   let shownAt = 0; // 開始画面を描いた日時
 
@@ -235,6 +236,7 @@
     const savedMock = mock.saved();
     const daysLeft = examDate() && FE.daysBetween(now, examDate());
     const goals = goalsOf(answers, daysLeft, now);
+    const rests = restsOf(goals);
     const greeting = FE.chipGreeting({ goals, answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), now, daysLeft, mock: savedMock });
     const streak = FE.streak(answers, now);
 
@@ -274,7 +276,7 @@
           <p class="target"></p>
           <fieldset class="count">
             <legend>問題数</legend>
-            <div>${COUNTS.filter((n) => n !== "goal" || goals[0].goal !== null).map((n) => `<label><input type="radio" name="count" value="${n}"><span>${n === "goal" ? "目標" : n ? n + "問" : "全部"}</span></label>`).join("")}</div>
+            <div>${goals[0].goal === null ? "" : `<label><input type="radio" name="count" value="goal"${rests.length === 0 ? " disabled" : ""}>${rests.length === 0 ? "達成" : "目標"}</label>`}${COUNTS.map((n) => `<label><input type="radio" name="count" value="${n}">${n ? n + "問" : "全部"}</label>`).join("")}</div>
           </fieldset>
           <button class="primary" type="submit">学習を始める <kbd>Enter</kbd></button>
           <div class="more">
@@ -290,20 +292,16 @@
 `;
 
     const form = $("form");
-    form.elements.target.value = `${setting.exam}:${setting.category}`;
-
     const refresh = () => {
+      const isGoal = setting.isGoal && rests.length > 0;
       const size = poolFor(setting.exam, setting.category, answers).length;
-      const rest = restOf(goals, setting.exam);
-      const count = Math.min(chosenCount(goals) || size, size);
-      const isGoal = setting.count === "goal" && rest > 0;
-      const goalButton = $("[name=count][value=goal]");
-      if (goalButton) {
-        goalButton.disabled = rest === 0;
-        goalButton.nextElementSibling.textContent = rest === 0 ? "達成" : "目標";
-      }
-      form.elements.count.value = isGoal ? "goal" : String(chosenCount(goals));
-      $(".target").textContent = `科目${setting.exam}・${targetName()}・${isGoal && count === rest ? "目標まで" : ""}${count}問`;
+      form.elements.count.value = isGoal ? "goal" : String(setting.count);
+      // 「目標」の間はどのマスも選ばず、出題する科目の「すべての分野」に色を付ける。マスを押すと、その分野だけの学習に変わる
+      for (const input of form.elements.target) input.checked = !isGoal && input.value === `${setting.exam}:${setting.category}`;
+      for (const exam of ["A", "B"]) $(`.course-${exam} .pill`).classList.toggle("on", isGoal && rests.some((r) => r.exam === exam));
+      $(".target").textContent = isGoal
+        ? `今日の目標まで・${rests.map(({ exam, rest }) => `科目${exam} ${rest}問`).join("＋")}`
+        : `科目${setting.exam}・${targetName()}・${setting.count ? Math.min(setting.count, size) : size}問`;
       movePiece();
     };
     form.addEventListener("change", (e) => {
@@ -312,8 +310,13 @@
         const [exam, category] = e.target.value.split(":");
         setting.exam = exam;
         setting.category = category === "weak" || category === "review" ? category : Number(category);
+        setting.isGoal = false;
+      } else if (e.target.value === "goal") {
+        setting.isGoal = true;
+        setting.category = 0;
       } else {
-        setting.count = e.target.value === "goal" ? "goal" : Number(e.target.value);
+        setting.count = Number(e.target.value);
+        setting.isGoal = false;
       }
       refresh();
     });
@@ -350,7 +353,7 @@
   // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に立たせる）に置く
   function movePiece() {
     const piece = $(".piece");
-    const chosen = piece && $("input[name=target]:checked");
+    const chosen = piece && ($("input[name=target]:checked") || $(".pill.on input"));
     if (!chosen) return;
     const board = $(".board").getBoundingClientRect();
     const pill = chosen.closest(".pill");
@@ -570,10 +573,11 @@
   function startSession() {
     enterPage();
     const record = readRecord();
+    const rests = setting.isGoal ? restsNow(record.answers) : [];
     const pool = poolFor(setting.exam, setting.category, record.answers);
-    const today = Date.now();
-    const goals = goalsOf(record.answers, examDate() && FE.daysBetween(today, examDate()), today);
-    const list = FE.pick(pool, record.answers, chosenCount(goals) || pool.length);
+    const list = rests.length > 0
+      ? rests.flatMap(({ exam, rest }) => FE.pick(poolFor(exam, 0, record.answers), record.answers, rest))
+      : FE.pick(pool, record.answers, setting.count || pool.length);
     if (list.length === 0) {
       showHome();
       showNotice("その条件で解ける問題は、今はありません。別の分野を選んでください。");
@@ -582,7 +586,7 @@
 
     showNotice("");
     const totalBefore = FE.storage.totalMs(record);
-    session = { list, index: 0, chosen: null, results: [], unsaved: [], start: Date.now(), paused: false };
+    session = { list, isGoal: rests.length > 0, index: 0, chosen: null, results: [], unsaved: [], start: Date.now(), paused: false };
 
     app.className = "quiz";
     app.innerHTML = `
@@ -690,6 +694,7 @@
       // 右側に出していた選択肢を、正誤と理由を付けて問題の下へ戻し、見える所まで動かす
       $(".question").innerHTML = FE.questionHtml(q, order, chosen, true);
       $(".question .choices").scrollIntoView({ block: "nearest" });
+      $(".choice.right").scrollIntoView({ block: "nearest" }); // 選択肢が画面より長いときも、正解は必ず見せる
     } else {
       $(".choices").innerHTML = FE.choicesHtml(q, order, chosen, true);
     }
@@ -716,46 +721,63 @@
   function finish() {
     session.timer.stop();
     saveTime();
-    const { results, unsaved } = session;
+    const { results, unsaved, isGoal } = session;
     const ms = session.timer.elapsed();
     session = null;
     if (results.length === 0) return showHome();
     syncNow();
-    showDone({ exam: setting.exam, results, unsaved, ms });
+    showDone({ exam: isGoal ? examOf(results[0]) : setting.exam, isGoal, results, unsaved, ms });
   }
 
+  const examOf = (result) => FE.questions.find((q) => q.id === result.id).exam;
+
+  // exam は、下に出す「これまでの成績」の科目。「目標」では科目Aと科目Bが混ざるので、得点は科目ごとに出す
   function showDone(done) {
-    const { exam, results, unsaved, ms } = done;
+    const { exam, isGoal, results, unsaved, ms } = done;
     const record = readRecord();
-    const stats = FE.stats(exam, record.answers.concat(unsaved));
+    const answers = record.answers.concat(unsaved);
+    const stats = FE.stats(exam, answers);
     const correct = correctCount(results);
+    const byExam = ["A", "B"].map((x) => ({ exam: x, results: results.filter((r) => examOf(r) === x) })).filter((x) => x.results.length > 0);
+    const isBoth = byExam.length > 1;
+    const left = isGoal ? restsNow(answers).reduce((n, r) => n + r.rest, 0) : 0;
+    // 苦手や復習の問題をすべて片付けたら、「同じ条件」の相手がいなくなる
+    const canGoOn = isGoal ? left > 0 : poolFor(exam, setting.category, answers).length > 0;
     const review = FE.toReview(results);
 
     app.className = "done";
     app.innerHTML = `
-      <h1>おつかれさまでした</h1>
-      ${FE.resultHtml(`科目${exam}・${targetName()}　今回の得点`, correct, results.length, [
+      <h1>${isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
+      ${FE.resultHtml(byExam.map((x) => ({ title: `科目${x.exam}・${isGoal ? "今日の目標" : targetName()}　今回の得点`, correct: correctCount(x.results), n: x.results.length })), [
         ["正解", `${correct}<small> / ${results.length}問</small>`],
         ["今回の学習時間", FE.formatTime(ms)],
         ["学習時間の累計", FE.formatTime(FE.storage.totalMs(record))],
       ])}
       <nav class="actions">
-        <button type="button" class="primary" data-act="again">同じ条件で続ける <kbd>Enter</kbd></button>
+        ${canGoOn ? `<button type="button" class="primary" data-act="again">${isGoal ? `目標の残り${left}問を続ける` : "同じ条件で続ける"} <kbd>Enter</kbd></button>`
+          : `<button type="button" class="primary" data-act="home">最初の画面へ <kbd>Enter</kbd></button>`}
         <button type="button" data-act="review">${review.name}</button>
-        ${weakButton(stats)}
-        <button type="button" data-act="home">最初の画面へ</button>
+        ${weakButton(stats, isBoth ? `科目${exam}の` : "")}
+        ${canGoOn ? `<button type="button" data-act="home">最初の画面へ</button>` : ""}
       </nav>
       ${FE.eachHtml(results)}
-      ${FE.reportHtml(exam, stats, results)}`;
+      ${isBoth ? tabsHtml(exam) : ""}
+      ${FE.reportHtml(exam, stats, byExam.find((x) => x.exam === exam).results)}`;
     const back = () => showDone(done);
     $("[data-act=review]").addEventListener("click", () => mock.startReview(review.list, 0, back));
     $(".numbers").addEventListener("click", (e) => {
       const b = e.target.closest("[data-index]");
       if (b) mock.startReview(results, Number(b.dataset.index), back);
     });
-    // 苦手や復習の問題をすべて片付けたら、「同じ条件」の相手がいなくなる
-    if (poolFor(exam, setting.category, record.answers.concat(unsaved)).length === 0) $("[data-act=again]").remove();
-    else $("[data-act=again]").addEventListener("click", startSession);
+    if (canGoOn) $("[data-act=again]").addEventListener("click", startSession);
+    for (const tab of app.querySelectorAll("[data-exam]")) {
+      tab.addEventListener("click", () => {
+        const y = window.scrollY; // 科目を変えても、見ている場所を動かさない
+        showDone({ ...done, exam: tab.dataset.exam });
+        window.scrollTo(0, y);
+        $("[data-exam][aria-pressed=true]").focus({ preventScroll: true });
+      });
+    }
     bindActions(exam);
     window.scrollTo(0, 0);
     ($("[data-act=again]") || $("[data-act=home]")).focus({ preventScroll: true });
@@ -769,7 +791,7 @@
     app.innerHTML = `
       <header class="top">
         <h1>これまでの成績</h1>
-        <div class="tabs">${["A", "B"].map((x) => `<button type="button" data-exam="${x}" aria-pressed="${x === exam}">科目${x}</button>`).join("")}</div>
+        ${tabsHtml(exam)}
         ${weakButton(stats)}
         <button type="button" data-act="home">最初の画面へ</button>
       </header>
@@ -782,9 +804,12 @@
     $("[aria-pressed=true]").focus({ preventScroll: true });
   }
 
-  const weakButton = ({ weak }) => (weak.length === 0
-    ? `<button type="button" data-act="weak" disabled>苦手な分野はまだありません</button>`
-    : `<button type="button" data-act="weak">苦手な${weak.length}分野だけ解く</button>`);
+  const tabsHtml = (exam) =>
+    `<div class="tabs">${["A", "B"].map((x) => `<button type="button" data-exam="${x}" aria-pressed="${x === exam}">科目${x}</button>`).join("")}</div>`;
+
+  const weakButton = ({ weak }, name = "") => (weak.length === 0
+    ? `<button type="button" data-act="weak" disabled>${name}苦手な分野はまだありません</button>`
+    : `<button type="button" data-act="weak">${name}苦手な${weak.length}分野だけ解く</button>`);
 
   function bindActions(exam) {
     $("[data-act=home]").addEventListener("click", () => {
@@ -798,6 +823,7 @@
   function startWeak(exam) {
     setting.exam = exam;
     setting.category = "weak";
+    setting.isGoal = false;
     startSession();
   }
 

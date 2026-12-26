@@ -181,7 +181,7 @@ button.link { padding: 0; margin-top: 2px; border: 0; border-radius: 4px; backgr
 .pill { padding: 3px 14px; border-radius: 99px; background: var(--soft); font-size: 14px; }
 .pill:has(:disabled) { color: var(--sub); cursor: default; }
 .pill:hover:not(:has(:disabled)) { background: #dbe1e6; }
-.pill:has(:checked), .pill:hover:has(:checked) { background: var(--main); color: #fff; font-weight: 600; }
+.pill:has(:checked), .pill.on, .pill:hover:is(.on, :has(:checked)) { background: var(--main); color: #fff; font-weight: 600; }
 .board label:has(:focus-visible) { outline: 3px solid #2b6fe0; outline-offset: 2px; }
 
 .cells { position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); row-gap: 18px; }
@@ -333,7 +333,10 @@ label.cell:hover .pad { background: var(--soft); }
 
 .result { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 28px; align-items: center; margin: 12px 0; }
 .result .stats { flex-direction: column; gap: 4px; }
+.scores.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; margin-bottom: 8px; }
 .points strong { font-weight: 600; font-size: 60px; line-height: 1.1; }
+.two .points strong { font-size: 48px; }
+.two .points span { display: block; margin: 0 0 6px; font-size: 16px; }
 .points span { margin-left: 14px; font-size: 18px; font-weight: bold; }
 .points .right { color: var(--right); }
 .meter { position: relative; height: 10px; background: var(--soft); border-radius: 99px; }
@@ -348,6 +351,8 @@ label.cell:hover .pad { background: var(--soft); }
 .tabs button:first-child { border-radius: 10px 0 0 10px; }
 .tabs button:last-child { border-radius: 0 10px 10px 0; margin-left: -1px; }
 .tabs [aria-pressed="true"] { background: var(--main); border-color: var(--main); color: #fff; font-weight: bold; }
+.done .tabs { margin: 20px 0 10px; }
+.done .tabs button { min-width: 120px; }
 
 .report .panel { padding: 18px 20px; }
 .report { display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); gap: 16px; align-items: start; }
