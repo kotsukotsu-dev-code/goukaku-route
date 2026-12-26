@@ -662,13 +662,16 @@
     session.chosen = null;
     session.order = FE.shuffledOrder(q.choices.length);
     showProgress();
+    // PC版の科目Aは、答えるまで解説の欄を閉じ、問題を中央に出す（css/style.css の .solo）
+    $(".columns").classList.toggle("solo", !FE.isSplit(q));
+    $(".columns").scrollTop = 0;
     const box = $(".question");
     box.innerHTML = FE.questionHtml(q, session.order, null, false);
     box.scrollTop = 0;
     window.scrollTo(0, 0); // 縦に並べる画面では、ページ全体が動いている
     $(".answer").innerHTML = `
       ${FE.isSplit(q) ? FE.picksHtml(q, session.order, null) : ""}
-      <p class="hint">答えを選ぶと、ここに解説が出ます。</p>
+      <p class="hint">答えを選ぶと、解説が出ます。</p>
       <p class="hint"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … で答えを選びます。答えたあとは、<kbd>Space</kbd> で解説を下へ送り、<kbd>Enter</kbd> で次の問題へ進めます。</p>`;
     $(".answer").scrollTop = 0;
     for (const b of app.querySelectorAll("[data-place]")) {
@@ -693,13 +696,16 @@
     saveTime();
 
     showProgress();
+    $(".columns").classList.remove("solo");
     if (FE.isSplit(q)) {
       // 右側に出していた選択肢を、正誤と理由を付けて問題の下へ戻し、見える所まで動かす
       $(".question").innerHTML = FE.questionHtml(q, order, chosen, true);
-      $(".question .choices").scrollIntoView({ block: "nearest" });
-      $(".choice.right").scrollIntoView({ block: "nearest" }); // 選択肢が画面より長いときも、正解は必ず見せる
     } else {
       $(".choices").innerHTML = FE.choicesHtml(q, order, chosen, true);
+    }
+    if (!FE.view.isPhone()) {
+      $(".question .choices").scrollIntoView({ block: "nearest" });
+      $(".choice.right").scrollIntoView({ block: "nearest" }); // 選択肢が画面より長いときも、正解は必ず見せる
     }
 
     const isLast = session.index === session.list.length - 1;
@@ -747,21 +753,26 @@
     // 苦手や復習の問題をすべて片付けたら、「同じ条件」の相手がいなくなる
     const canGoOn = isGoal ? left > 0 : poolFor(exam, setting.category, answers).length > 0;
     const review = FE.toReview(results);
+    // 「最初の画面へ」は、PC版ではどの画面でも右上に置く。スマホ版の結果の画面では、ほかのボタンと並べる
+    const isPhone = FE.view.isPhone();
+    const home = `<button type="button"${canGoOn ? "" : ` class="primary"`} data-act="home">最初の画面へ${canGoOn ? "" : " <kbd>Enter</kbd>"}</button>`;
 
     app.className = "done";
     app.innerHTML = `
-      <h1>${isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
+      <header class="top">
+        <h1>${isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
+        ${isPhone ? "" : home}
+      </header>
       ${FE.resultHtml(byExam.map((x) => ({ title: `科目${x.exam}・${isGoal ? "今日の目標" : targetName()}　今回の得点`, correct: correctCount(x.results), n: x.results.length })), [
         ["正解", `${correct}<small> / ${results.length}問</small>`],
         ["今回の学習時間", FE.formatTime(ms)],
         ["学習時間の累計", FE.formatTime(FE.storage.totalMs(record))],
       ])}
       <nav class="actions">
-        ${canGoOn ? `<button type="button" class="primary" data-act="again">${isGoal ? `目標の残り${left}問を続ける` : "同じ条件で続ける"} <kbd>Enter</kbd></button>`
-          : `<button type="button" class="primary" data-act="home">最初の画面へ <kbd>Enter</kbd></button>`}
+        ${canGoOn ? `<button type="button" class="primary" data-act="again">${isGoal ? `目標の残り${left}問を続ける` : "同じ条件で続ける"} <kbd>Enter</kbd></button>` : isPhone ? home : ""}
         <button type="button" data-act="review">${review.name}</button>
         ${weakButton(stats, isBoth ? `科目${exam}の` : "")}
-        ${canGoOn ? `<button type="button" data-act="home">最初の画面へ</button>` : ""}
+        ${canGoOn && isPhone ? home : ""}
       </nav>
       ${FE.eachHtml(results)}
       ${isBoth ? tabsHtml(exam) : ""}

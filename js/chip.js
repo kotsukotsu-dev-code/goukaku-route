@@ -91,6 +91,12 @@ window.FE = window.FE || {};
     return { mood: "cheer", text: "今間違えた分だけ、本番で取れる点が増えます。解説を読んだら、もう前に進んでいますよ。" };
   };
 
+  // 問題数が少ない回のせりふ。合格ラインの話はしない
+  FE.chipFewResult = function (correct, n) {
+    if (correct === n) return { mood: "happy", text: "全問正解です！ この調子で続けましょう。" };
+    return { mood: "cheer", text: "間違えた問題は、またあとで出しますね。解説を読んだら、もう前に進んでいますよ。" };
+  };
+
   // 豆知識。問題データの「関連用語」から1つ選ぶ
   FE.chipTrivia = function () {
     const q = FE.questions[Math.floor(Math.random() * FE.questions.length)];

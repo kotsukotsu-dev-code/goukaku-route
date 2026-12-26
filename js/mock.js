@@ -357,9 +357,14 @@ window.FE = window.FE || {};
       const stats = FE.stats(exam, readRecord().answers.concat(unsaved));
       const review = FE.toReview(results);
       const missing = n - results.length;
+      const isPhone = FE.view.isPhone();
+      const home = `<button type="button" data-act="home">最初の画面へ</button>`;
       app.className = "done";
       app.innerHTML = `
-        <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　おつかれさまでした`}</h1>
+        <header class="top">
+          <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　おつかれさまでした`}</h1>
+          ${isPhone ? "" : home}
+        </header>
         ${FE.resultHtml([{ title: `科目${exam}の模試　得点`, correct, n }], [
           ["正解", `${correct}<small> / ${n}問</small>`],
           ["かかった時間", `${FE.formatTime(ms)}`],
@@ -369,7 +374,7 @@ window.FE = window.FE || {};
           <button type="button" class="primary" data-act="review">${review.name} <kbd>Enter</kbd></button>
           <button type="button" data-act="top">模試の最初へ</button>
           ${date ? "" : `<button type="button" data-act="weak"${stats.weak.length === 0 ? " disabled" : ""}>${stats.weak.length === 0 ? "苦手な分野はまだありません" : `苦手な${stats.weak.length}分野だけ解く`}</button>`}
-          <button type="button" data-act="home">最初の画面へ</button>
+          ${isPhone ? home : ""}
         </nav>
         ${FE.eachHtml(results)}
         ${missing > 0 ? `<p class="note">答えなかった${missing}問は、記録がないため表示できません。</p>` : ""}

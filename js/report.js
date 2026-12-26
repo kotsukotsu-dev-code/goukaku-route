@@ -3,9 +3,9 @@ window.FE = window.FE || {};
 (function (FE) {
   "use strict";
 
-  // スマホ版では、幅に合わせて縦長にし、分野名を短く折り返す
+  // 分野名を短く折り返して、グラフを大きく描く。スマホ版は幅に合わせて縦長にする
   const SIZE = {
-    pc: { width: 612, height: 350, CX: 306, CY: 180, R: 130, top: -6, line: 18 },
+    pc: { width: 512, height: 440, CX: 256, CY: 222, R: 160, top: -6, line: 18 },
     phone: { width: 350, height: 316, CX: 175, CY: 162, R: 100, top: -10, line: 14 },
   };
   const NAME_PARTS = /(コンピュータ|プロジェクト|サービス|プログラミング|処理の|データ構造と|諸分野への|情報|セキュリティ|アルゴリズムと|ソフトウェア|ユーザー|ビジネス|システム|戦略)(?=.)| /g;
@@ -37,13 +37,13 @@ window.FE = window.FE || {};
 
     const labels = axes.map((a, i) => {
       // 科目Bの左上と右上は、名前が画面の外へ出ないよう図に近づける
-      const isNear = isPhone && axes.length === 5 && (i === 1 || i === 4);
+      const isNear = axes.length === 5 && (i === 1 || i === 4);
       const [x, y] = point(i, isNear ? 1070 : 1150);
       const side = Math.abs(x - CX) < 5 ? "middle" : x > CX ? "start" : "end";
-      const names = isPhone ? radarName(a.name) : [a.name];
-      const isBottom = isPhone && y > CY + R * 0.8; // 下の角の名前は、図の線に重ならないよう下げる
+      const names = radarName(a.name);
+      const isBottom = y > CY + R * 0.8; // 下の角の名前は、図の線に重ならないよう下げる
       const top = y + up - (y < CY ? (names.length - 1) * line : 0) + (isBottom ? 12 : 0);
-      const value = a.score !== null ? a.score + "点" : isPhone ? "まだ" : "まだ解いていません";
+      const value = a.score !== null ? a.score + "点" : "まだ";
       return `<text x="${x.toFixed(1)}" y="${top.toFixed(1)}" text-anchor="${side}">${names[0]}${names.slice(1).map((t) => `<tspan x="${x.toFixed(1)}" dy="${line}">${t}</tspan>`).join("")}<tspan class="value" x="${x.toFixed(1)}" dy="${line}">${value}</tspan></text>`;
     }).join("");
 
@@ -81,7 +81,17 @@ window.FE = window.FE || {};
     return `<table class="fields${now ? " with-now" : ""}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
+  // 問題数が少ない回は、1問の差で得点が大きく動く。実力を見誤らないよう、正解の数だけを出す
+  const ENOUGH = 10;
+
   function scoreHtml({ title, correct, n }) {
+    if (n < ENOUGH) {
+      return `<div>
+            <p>${title}</p>
+            <p class="points few"><strong class="num">${n}</strong>問中 <strong class="num">${correct}</strong>問正解</p>
+            <p class="note">得点と合格ラインの目安は、${ENOUGH}問以上解いた回に出ます。</p>
+          </div>`;
+    }
     const score = FE.scoreOf(correct, n);
     const passed = score >= FE.PASS;
     return `<div>
@@ -96,7 +106,8 @@ window.FE = window.FE || {};
   // scores は得点の並び [{ title, correct, n }]。科目Aと科目Bを続けて解いたときは2つになる。facts は [項目名, 値] の並び
   FE.resultHtml = function (scores, facts) {
     const sum = (key) => scores.reduce((s, x) => s + x[key], 0);
-    const chip = FE.chipResult(FE.scoreOf(sum("correct"), sum("n")));
+    const chip = scores.some((x) => x.n >= ENOUGH)
+      ? FE.chipResult(FE.scoreOf(sum("correct"), sum("n"))) : FE.chipFewResult(sum("correct"), sum("n"));
     return `<section class="panel result">
         ${FE.chipSvg(chip.mood)}
         <div class="score">
@@ -135,7 +146,7 @@ window.FE = window.FE || {};
     const verdict = total.n === 0 ? "まだ解いていません"
       : total.left > 0 ? `あと${total.left}問解くと、合格ラインに届いているかを判定します`
       : total.score >= FE.PASS ? "○ 合格ライン到達" : `合格ラインまで、あと${FE.PASS - total.score}点`;
-    return `<div class="report">
+    return `<div class="report report-${exam}">
       <section class="panel">
         <h2>科目${exam}のこれまでの成績</h2>
         <p class="total"><strong class="num">${total.score === null ? "－" : total.score}</strong>点 <span>${verdict}</span></p>

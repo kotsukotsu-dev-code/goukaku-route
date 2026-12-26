@@ -108,7 +108,16 @@ kbd {
 .panel { padding: 20px 24px; background: var(--panel); border-radius: 18px; }
 .note { color: var(--sub); font-size: 14px; line-height: 1.6; }
 
+/* スクロールバーが出る画面と出ない画面で、中身が左右にずれないようにする */
+html:not(.phone, :has(.quiz)) { scrollbar-gutter: stable; }
+
+/* PC版の文章は、言葉の切れ目で折り返す。最後の行に1〜2文字だけが残るのも防ぐ */
+html:not(.phone) :is(p, li, dd, .reason, .choice .text) { word-break: auto-phrase; overflow-wrap: break-word; text-wrap: pretty; }
+html:not(.phone) table { word-break: normal; }
+html:not(.phone) .sheet-card .lead { text-wrap: balance; }
+
 .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.done .top { margin-bottom: 0; }
 .top h1 { margin-right: auto; }
 
 .stats { display: flex; gap: 14px 40px; flex-wrap: wrap; }
@@ -246,11 +255,11 @@ label.cell:hover .pad { background: var(--soft); }
 
 /* 大きい画面では、盤面も大きくする */
 @media (min-width: 1600px) {
-  .home { max-width: 1680px; padding-top: 28px; }
+  .home { max-width: 1680px; padding: 20px 24px 20px; }
   .brand { font-size: 30px; }
   .brand svg { width: 52px; height: 52px; }
   .brand small { font-size: 13px; }
-  .hello { margin: 20px 0 28px; }
+  .hello { margin: 14px 0 20px; }
   .hello .chip-button { width: 116px; }
   .hello .bubble { font-size: 17px; }
   .hello .stats { gap: 44px; }
@@ -319,6 +328,14 @@ label.cell:hover .pad { background: var(--soft); }
 .backup dt button:hover { background: var(--main-hover); }
 .backup dt svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .backup [data-status] { color: var(--sub); margin-left: 8px; }
+/* PC版では、見出しと説明、2つのボタンをそれぞれ1段に並べて、低くおさめる */
+@media (min-width: 1200px) {
+  html:not(.phone) .backup { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; align-items: baseline; padding: 14px 24px; }
+  html:not(.phone) .backup dl { grid-column: 1 / -1; grid-template-columns: auto auto auto 1fr; gap: 8px 14px; margin: 0; }
+  html:not(.phone) .backup dt button { min-height: 42px; padding: 4px 16px; font-size: 15px; }
+  html:not(.phone) .backup :is(p, dd) { font-size: 14px; line-height: 1.5; }
+  html:not(.phone) .backup [data-status] { display: block; margin: 0; }
+}
 
 /* ---------- ようこそ・受験日 ---------- */
 
@@ -354,6 +371,7 @@ label.cell:hover .pad { background: var(--soft); }
 .points strong { font-weight: 600; font-size: 60px; line-height: 1.1; }
 .two .points strong { font-size: 48px; }
 .two .points span { display: block; margin: 0 0 6px; font-size: 16px; }
+.points.few { font-size: 18px; font-weight: bold; }
 .points span { margin-left: 14px; font-size: 18px; font-weight: bold; }
 .points .right { color: var(--right); }
 .meter { position: relative; height: 10px; background: var(--soft); border-radius: 99px; }
@@ -373,6 +391,12 @@ label.cell:hover .pad { background: var(--soft); }
 
 .report .panel { padding: 18px 20px; }
 .report { display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); gap: 16px; align-items: start; }
+/* 科目Aは表が長いので、グラフの枠を同じ高さまでのばし、空いた所をグラフに使う */
+html:not(.phone) .report-A { align-items: stretch; }
+html:not(.phone) .report-A > :first-child { display: flex; flex-direction: column; }
+html:not(.phone) .report-A .radar { flex: 1 1 auto; }
+html:not(.phone) .report-A .fields td { padding-block: 3px; }
+@media (min-width: 1340px) { .report { grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); } }
 .report h2, .backup h2 { font-size: 18px; }
 .total strong { font-weight: 600; font-size: 34px; line-height: 1.3; }
 .total span { margin-left: 10px; font-weight: bold; }
@@ -389,6 +413,9 @@ label.cell:hover .pad { background: var(--soft); }
 .key-pass { display: inline-block; width: 28px; margin-right: 6px; border-top: 2px dashed var(--ink); vertical-align: 4px; }
 .fields { width: 100%; margin: 8px 0; font-size: 13px; }
 .fields td, .fields th { padding: 4px 5px; vertical-align: middle; border: 0; border-bottom: 1px solid var(--line); background: none; }
+/* 数字と文字の下の線をそろえる */
+html:not(.phone) .fields td { vertical-align: baseline; }
+html:not(.phone) .fields .num { line-height: 1; }
 .fields thead th { white-space: nowrap; }
 .fields .num { text-align: right; white-space: nowrap; }
 .fields .judge { white-space: nowrap; }
@@ -401,7 +428,7 @@ label.cell:hover .pad { background: var(--soft); }
 /* ---------- 模試の最初の画面 ---------- */
 
 /* 科目を選ぶ枠を上に2つ、その下に「進め方」と「これまでの模試」を並べる */
-.mock-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-content: start; align-items: start; }
+.mock-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-content: start; }
 .mock-top > :is(.top, .exams, .resume) { grid-column: 1 / -1; }
 .mock-top > * { margin: 0; }
 .mock-top h2 { font-size: 18px; }
@@ -452,6 +479,15 @@ label.cell:hover .pad { background: var(--soft); }
 }
 .question, .answer { overflow-y: auto; padding: 20px 28px 32px; }
 .question { background: var(--panel); border-right: 1px solid var(--line); }
+/* PC版の科目Aは、答えるまで問題だけを中央の白い枠に大きく出す */
+@media (min-width: 961px) {
+  html:not(.phone) .columns.solo { display: block; overflow-y: auto; padding: 28px 28px 32px; }
+  html:not(.phone) .solo > * { max-width: 1040px; margin: 0 auto; overflow: visible; }
+  html:not(.phone) .solo .question { padding: 24px 36px 26px; border: 0; border-radius: 18px; font-size: 18px; }
+  html:not(.phone) .solo .choices { gap: 10px; }
+  html:not(.phone) .solo .choice { padding: 11px 18px; }
+  html:not(.phone) .solo .answer { padding: 14px 36px 0; font-size: 15px; }
+}
 
 .category, .source { color: var(--sub); font-size: 14px; }
 .source { margin-top: 10px; }
@@ -529,10 +565,9 @@ button.choice:hover { background: #f4f6f8; }
 /* ---------- 解説 ---------- */
 
 /* 見出しと声のボタンを1段に置き、図・文章・用語を白い枠に分ける */
-.explain-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; max-width: 860px; }
+.explain-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .explain-head h2 { font-size: 20px; }
-.sheet-card { max-width: 860px; margin: 0 0 14px; padding: 18px 22px 20px; background: var(--panel); border-radius: 16px; }
-.sheet-card p { max-width: 46em; }
+.sheet-card { margin: 0 0 14px; padding: 18px 22px 20px; background: var(--panel); border-radius: 16px; }
 /* 1文目は答えの理由。ここだけ読めば分かるように、大きくする */
 .sheet-card .lead { margin-bottom: 14px; padding: 2px 0 2px 14px; border-left: 5px solid var(--right); font-size: 1.14em; font-weight: bold; line-height: 1.65; }
 .sheet-card h2 { font-size: 17px; }
@@ -578,8 +613,11 @@ button.choice:hover { background: #f4f6f8; }
 .calc .tip { background: #e8f1fa; }
 .calc .tip b { color: #1f5f99; }
 
+/* とても広い画面でも、解説の1行が長くなりすぎないようにする。--gap-right は解説の欄の右の余白 */
+html:not(.phone) .answer { --gap-right: max(28px, 50vw - 1230px); padding-right: var(--gap-right); }
+
 /* PC版では、判定と「次の問題へ」を1段に並べ、解説を下へ送っても見えるように上に残す */
-html:not(.phone) .answer .judged { position: sticky; top: -20px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -20px -28px 14px; padding: 12px 28px; background: var(--page); border-bottom: 1px solid var(--line); }
+html:not(.phone) .answer .judged { position: sticky; top: -20px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -20px calc(var(--gap-right) * -1) 14px -28px; padding: 12px var(--gap-right) 12px 28px; background: var(--page); border-bottom: 1px solid var(--line); }
 html:not(.phone) .answer .judged > * { margin: 0; }
 html:not(.phone) .answer .judged .verdict { margin-right: auto; }
 
@@ -598,6 +636,17 @@ html:not(.phone) .answer .judged .verdict { margin-right: auto; }
   i.il-badge { width: 58px; height: 58px; }
   .illust .il-badge .il-icon:not(path) { width: 33px; height: 33px; }
 }
+/* さらに広い画面（ブラウザの表示を縮小しているときも）では、問題の文字も大きくする */
+@media (min-width: 2100px) {
+  .question { font-size: 18px; }
+  .question .reason { font-size: 16.5px; }
+  .answer { font-size: 19px; }
+  .illust { --zoom: 1.6; font-size: 19px; }
+  .il-flow .il-box { max-width: 300px; }
+  html:not(.phone) .solo > * { max-width: 1200px; }
+  html:not(.phone) .solo .question { font-size: 20px; }
+  html:not(.phone) .solo .answer { font-size: 17px; }
+}
 
 /* ---------- かみくだき解説 ---------- */
 
@@ -610,7 +659,7 @@ html:not(.phone) .answer .judged .verdict { margin-right: auto; }
 
 /* ---------- 解説のイメージ図 ---------- */
 
-.illust { --blue: #24557f; --zoom: 1.1; max-width: 860px; margin: 12px 0 14px; padding: 0 20px 20px; background: var(--panel); border-radius: 16px; font-size: 15px; line-height: 1.5; word-break: auto-phrase; text-wrap: balance; }
+.illust { --blue: #24557f; --zoom: 1.1; margin: 12px 0 14px; padding: 0 20px 20px; background: var(--panel); border-radius: 16px; font-size: 15px; line-height: 1.5; word-break: auto-phrase; text-wrap: balance; }
 /* 図で伝えたいことを、図の上に見出しとして出す */
 .illust figcaption { display: flex; align-items: center; gap: 12px; margin: 0 -20px 18px; padding: 11px 20px; background: var(--right-bg); border-radius: 16px 16px 0 0; font-size: 1.14em; font-weight: bold; line-height: 1.45; }
 .illust figcaption b { flex: none; padding: 2px 10px; background: var(--right); border-radius: 99px; color: #fff; font-size: 12.5px; line-height: 1.6; }
