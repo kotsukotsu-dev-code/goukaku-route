@@ -498,7 +498,7 @@ FE.addQuestions([
   "data[3] ＋ 2 × data[i － 2] ＋ data[i － 1]"
  ],
  "answer": 0,
- "explanation": "<p>func1 の式は「2 × 2つ前 ＋ 1つ前」です。func2 では、2つ前が data[1]、1つ前が data[2] に入っているので、「2 × data[1] ＋ data[2]」になります。</p><p>func2 は、直近の3つだけを覚える小さなメモ帳です。毎回、古い値を左へずらしてから、新しい値を右端に書きます。</p><table><tr><th>i</th><th>data[1]（2つ前）</th><th>data[2]（1つ前）</th><th>data[3]（新しい値）</th></tr><tr><td>はじめ</td><td>1</td><td>1</td><td>1</td></tr><tr><td>3</td><td>1</td><td>1</td><td>2 × 1 ＋ 1 ＝ 3</td></tr><tr><td>4</td><td>1</td><td>3</td><td>2 × 1 ＋ 3 ＝ 5</td></tr><tr><td>5</td><td>3</td><td>5</td><td>2 × 3 ＋ 5 ＝ 11</td></tr></table><p>func1 でも確かめましょう。func1(3) ＝ 2 × 1 ＋ 1 ＝ 3、func1(4) ＝ 2 × 1 ＋ 3 ＝ 5、func1(5) ＝ 2 × 3 ＋ 5 ＝ 11 で、同じです。</p><p>n ＝ 3 だけでは、最初の4つの選択肢がどれも 3 になって区別できません。n ＝ 4 か 5 まで試すのがコツです。</p>",
+ "explanation": "<p>func1 の式は「2 × 2つ前 ＋ 1つ前」です。func2 では、2つ前が data[1]、1つ前が data[2] に入っているので、「2 × data[1] ＋ data[2]」になります。</p><p>func2 は、直近の3つだけを覚える小さなメモ帳です。毎回、古い値を左へずらしてから、新しい値を右端に書きます。</p><table><tr><th>i</th><th>data[1]（2つ前）</th><th>data[2]（1つ前）</th><th>data[3]（新しい値）</th></tr><tr><td>はじめ</td><td>1</td><td>1</td><td>1</td></tr><tr><td>3</td><td>1</td><td>1</td><td>2 × 1 ＋ 1 ＝ 3</td></tr><tr><td>4</td><td>1</td><td>3</td><td>2 × 1 ＋ 3 ＝ 5</td></tr><tr><td>5</td><td>3</td><td>5</td><td>2 × 3 ＋ 5 ＝ 11</td></tr></table><p>func1 でも確かめましょう。func1(3) ＝ 2 × 1 ＋ 1 ＝ 3、func1(4) ＝ 2 × 1 ＋ 3 ＝ 5、func1(5) ＝ 2 × 3 ＋ 5 ＝ 11 で、同じです。</p><p>n ＝ 3 だけでは、[[ア]]、[[イ]]、[[ウ]]、[[エ]] がどれも 3 になって区別できません。n ＝ 4 か 5 まで試すのがコツです。</p>",
  "wrongReasons": [
   null,
   "1つ前と2つ前が逆です。n ＝ 4 のとき 2 × 3 ＋ 1 ＝ 7 となり、正しい 5 と合いません。",
