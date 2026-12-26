@@ -260,6 +260,7 @@ label.cell:hover .pad { background: var(--soft); }
 .count legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .count div { display: flex; padding: 4px; border-radius: 99px; background: var(--soft); }
 .count label { padding: 5px 14px; border-radius: 99px; font-size: 14px; }
+.count label:has(:disabled) { color: var(--sub); }
 .count label:has(:checked) { background: var(--panel); font-weight: 600; }
 .start .primary { padding: 15px; border-radius: 16px; font-size: 20px; }
 /* 模試と成績。開始ボタンのすぐ下に、控えめな大きさで並べる */

@@ -103,7 +103,11 @@ html.phone {
   .more button:last-child { padding-inline: 14px; }
   @media (max-width: 385px) { .more button:last-child { padding-inline: 8px; } }
   .more svg { width: 18px; height: 18px; }
-  .count label { display: grid; place-items: center; min-height: 38px; padding: 0 11px; }
+  .count label { display: grid; place-items: center; min-height: 38px; padding: 0 10px; font-size: 13px; }
+  @media (max-width: 385px) {
+    .count label { padding: 0 8px; }
+    .start .target { font-size: 13px; }
+  }
 
   .sync .login { display: grid; }
   .sync .row { display: grid; justify-items: center; }

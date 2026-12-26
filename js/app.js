@@ -4,7 +4,7 @@
 (function (FE) {
   "use strict";
 
-  const COUNTS = [10, 20, 0]; // 0 は「全部」
+  const COUNTS = ["goal", 10, 20, 0]; // "goal" は「今日の目標まで」、0 は「全部」
 
   const app = document.getElementById("app");
   const notice = document.getElementById("notice");
@@ -12,7 +12,7 @@
 
   // 開始画面で選んだ条件。終了後に開始画面へ戻っても残す
   // category は分野の番号。0 は「すべての分野」、"weak" は「苦手だけ」、"review" は「復習」（前回間違えたか、自信がなかった問題）
-  const setting = { exam: "A", category: 0, count: 10 };
+  const setting = { exam: "A", category: 0, count: "goal" };
   let session = null;
 
   function showNotice(text) {
@@ -204,6 +204,14 @@
               ${goal === null ? "" : `<i class="gauge" aria-hidden="true"><i style="width:${Math.min(100, (done * 100) / goal)}%"></i></i>`}</dd>`).join("")}</div>`;
   }
 
+  // 今日の目標まで、あと何問か。目標がないか、達成していれば 0
+  const restOf = (goals, exam) => {
+    const { goal, done } = goals.find((g) => g.exam === exam);
+    return goal === null ? 0 : Math.max(0, goal - done);
+  };
+  // 選んだ問題数。「目標」を選んでいても、目標がないか達成していれば10問にする
+  const chosenCount = (goals) => (setting.count !== "goal" ? setting.count : restOf(goals, setting.exam) || 10);
+
   let shownAt = 0; // 開始画面を描いた日時
 
   // 開いたまま日付が変わったら、今日の日付や残り日数を新しくする
@@ -266,7 +274,7 @@
           <p class="target"></p>
           <fieldset class="count">
             <legend>問題数</legend>
-            <div>${COUNTS.map((n) => `<label><input type="radio" name="count" value="${n}">${n ? n + "問" : "全部"}</label>`).join("")}</div>
+            <div>${COUNTS.filter((n) => n !== "goal" || goals[0].goal !== null).map((n) => `<label><input type="radio" name="count" value="${n}"><span>${n === "goal" ? "目標" : n ? n + "問" : "全部"}</span></label>`).join("")}</div>
           </fieldset>
           <button class="primary" type="submit">学習を始める <kbd>Enter</kbd></button>
           <div class="more">
@@ -283,12 +291,19 @@
 
     const form = $("form");
     form.elements.target.value = `${setting.exam}:${setting.category}`;
-    form.elements.count.value = String(setting.count);
 
     const refresh = () => {
       const size = poolFor(setting.exam, setting.category, answers).length;
-      const count = setting.count ? Math.min(setting.count, size) : size;
-      $(".target").textContent = `科目${setting.exam}・${targetName()}・${count}問`;
+      const rest = restOf(goals, setting.exam);
+      const count = Math.min(chosenCount(goals) || size, size);
+      const isGoal = setting.count === "goal" && rest > 0;
+      const goalButton = $("[name=count][value=goal]");
+      if (goalButton) {
+        goalButton.disabled = rest === 0;
+        goalButton.nextElementSibling.textContent = rest === 0 ? "達成" : "目標";
+      }
+      form.elements.count.value = isGoal ? "goal" : String(chosenCount(goals));
+      $(".target").textContent = `科目${setting.exam}・${targetName()}・${isGoal && count === rest ? "目標まで" : ""}${count}問`;
       movePiece();
     };
     form.addEventListener("change", (e) => {
@@ -298,7 +313,7 @@
         setting.exam = exam;
         setting.category = category === "weak" || category === "review" ? category : Number(category);
       } else {
-        setting.count = Number(e.target.value);
+        setting.count = e.target.value === "goal" ? "goal" : Number(e.target.value);
       }
       refresh();
     });
@@ -556,7 +571,9 @@
     enterPage();
     const record = readRecord();
     const pool = poolFor(setting.exam, setting.category, record.answers);
-    const list = FE.pick(pool, record.answers, setting.count || pool.length);
+    const today = Date.now();
+    const goals = goalsOf(record.answers, examDate() && FE.daysBetween(today, examDate()), today);
+    const list = FE.pick(pool, record.answers, chosenCount(goals) || pool.length);
     if (list.length === 0) {
       showHome();
       showNotice("その条件で解ける問題は、今はありません。別の分野を選んでください。");

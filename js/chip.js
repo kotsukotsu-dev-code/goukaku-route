@@ -29,7 +29,7 @@ window.FE = window.FE || {};
   FE.chipGreeting = function ({ goals, answers, weak, backupDue, now, daysLeft, mock }) {
     if (mock) return { mood: "cheer", text: `科目${mock.exam}の模試が途中です。下の「模試の続き」を押すと、止めたところから始められます。` };
     if (answers.length === 0) {
-      return { mood: "happy", text: "はじめまして、案内役のチップです。基板のマスが、1つずつ試験の分野になっています。まずは10問、いっしょに解いてみませんか？" };
+      return { mood: "happy", text: `はじめまして、案内役のチップです。基板のマスが、1つずつ試験の分野になっています。まずは${goals[0].goal === null ? "10問、いっしょに解いて" : "今日の目標から、始めて"}みませんか？` };
     }
     if (daysLeft === 0) return { mood: "happy", text: "今日が本番ですね。ここまでの積み重ねが力になります。いってらっしゃい！" };
     if (daysLeft !== null && daysLeft <= 7) {
