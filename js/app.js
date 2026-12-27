@@ -839,8 +839,8 @@
     run.now = correct ? before + 1 : 0;
     session.topRun = Math.max(session.topRun, run.now);
     FE.readySound();
-    FE.playRun(app, { before, now: run.now, best: run.best, isRevenge: last.get(id)?.[2] === 0 });
-    run.best = Math.max(run.best, run.now);
+    FE.playRun(app, { before, now: run.now, past: run.past, isRevenge: last.get(id)?.[2] === 0 });
+    if (!correct) run.past = Math.max(run.past, before);
   }
 
   function next() {

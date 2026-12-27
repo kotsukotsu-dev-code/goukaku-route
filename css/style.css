@@ -1080,7 +1080,10 @@ html:not(.phone) .answer .judged .verdict { margin-right: auto; }
 /* 節目の数字は、色が流れる */
 .combo:is(.level-4, .level-5, .level-6, .level-7, .level-8).goal .combo-count b { background: var(--ink-flow) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: flow 1.6s linear infinite; }
 @keyframes flow { to { background-position: -220% 0; } }
-.combo-word { margin-top: 2px; font-size: 16px; font-weight: 600; }
+.combo-word { margin-top: 2px; font-size: 16px; font-weight: 600; transform-origin: 0 50%; }
+/* 段階が上がるほど、ひとことも大きくする（スマホは幅が足りないので、そのまま） */
+html:not(.phone) .combo.goal:not(.slim):is(.level-4, .level-5) .combo-word { font-size: 18px; font-weight: 700; }
+html:not(.phone) .combo.goal:not(.slim):is(.level-6, .level-7, .level-8) .combo-word { font-size: 20px; font-weight: 700; }
 .combo-wire { display: flex; align-items: center; height: 18px; margin-top: 8px; }
 .combo-wire i { position: relative; width: 14px; height: 14px; border: 3px solid var(--wire); border-radius: 50%; }
 .combo-wire i + i { margin-left: 14px; }
@@ -1090,6 +1093,7 @@ html:not(.phone) .answer .judged .verdict { margin-right: auto; }
 .combo-wire i.on::before { background: var(--edge); }
 .combo-tags { position: absolute; top: -14px; left: 14px; right: 14px; display: flex; gap: 8px; }
 .combo-tags span { padding: 2px 12px; border-radius: 99px; background: #ffc93c; box-shadow: 0 0 0 2px var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.6; }
+.combo:not(.slim) .combo-card:has(.combo-tags) { padding-top: 16px; } /* 印と数字がくっつかないように */
 .combo-tags span:not(.revenge) { margin-left: auto; }
 .combo-tags .revenge { background: #0b7a4b; color: #fff; }
 .combo-flip { flex: none; width: 50px; height: 50px; fill: none; stroke: var(--lit); stroke-width: 5; stroke-linecap: round; }
@@ -1111,7 +1115,9 @@ html:not(.phone) .answer .judged .verdict { margin-right: auto; }
 .combo.first .combo-count { color: var(--right); font-size: 26px; }
 .combo.over { --pin: 0px; --edge: var(--wire); --count: var(--ink); --size: 34px; }
 .combo.over .combo-count { font-size: 17px; }
-.combo.over .combo-word { font-size: 15px; font-weight: 400; }
+.combo.over .combo-count b { margin: 0 5px; }
+.combo.over .combo-word { font-size: 15px; }
+.combo.over.combo-new { --edge: #ffc93c; --count: #a36800; } /* 新記録を出していたら、金色にする */
 /* 答えを隠さずに置ける所がないときの、小さい札 */
 .combo.slim { --pin: 7px; --size: 26px; }
 .combo.slim.over { --pin: 0px; }

@@ -297,6 +297,9 @@ html.phone {
   .combo.level-7 { --size: 58px; }
   .combo.level-8 { --size: 60px; }
   .combo:not(.goal) { --size: 34px; }
+  .combo:not(.slim) .combo-card:has(.combo-tags) { padding-top: 13px; padding-bottom: 7px; } /* 横向きで入るように、高さは変えない */
+  .combo-tags { left: 12px; right: 12px; gap: 6px; }
+  .combo-tags span { padding: 2px 9px; font-size: 12px; }
   .combo.over { --pin: 0px; }
   .combo.combo.slim { --size: 24px; }
   .combo.slim:not(.over) { --pin: 6px; }

@@ -9,14 +9,19 @@ window.FE = window.FE || {};
 
   // ---------- 数え方と段階 ----------
 
+  // now は今の連続、past は今の連続が始まる前までの最高。
+  // 分けておかないと、最高に並んだだけのときも「新記録」になってしまう
   FE.runOf = function (answers) {
     let now = 0;
-    let best = 0;
+    let past = 0;
     for (const a of answers) {
-      now = a[2] === 1 ? now + 1 : 0;
-      best = Math.max(best, now);
+      if (a[2] === 1) now++;
+      else {
+        past = Math.max(past, now);
+        now = 0;
+      }
     }
-    return { now, best };
+    return { now, past };
   };
 
   // 節目の数。30問からは10問ごと
@@ -30,17 +35,36 @@ window.FE = window.FE || {};
   const levelOf = (n) => LEVELS.filter((from) => from <= n).length;
 
   const any = (list) => list[Math.floor(Math.random() * list.length)];
-  // 節目のひとこと。毎回同じにならないように、いくつかから選ぶ
+  // 節目のひとこと。ゲームのかけ声のように短く言い切り、段階が上がるほど大げさにする。
+  // 12文字まで（幅375px のスマホで、チップの横に1行で入り、弾んでも札からはみ出さない長さ）
   const WORDS = {
-    3: ["いい調子です！", "流れが来ています！", "その調子です！"],
-    5: ["のってきました！", "電流が通りました！", "さえていますね！"],
-    10: ["すばらしい集中力です！", "回路がつながりました！", "10問も続きました！"],
-    15: ["だれにも止められません！", "電力全開です！", "本番でもこの調子です！"],
-    20: ["達人の域に入りました！", "チップもびっくりです！"],
-    30: ["もう、先生みたいです！", "合格ルートを独走中です！"],
-    50: ["伝説になりました！"],
+    3: ["いいぞ！ その調子！", "ナイス！ 波に乗った！", "いい流れ！ このまま行け！"],
+    5: ["絶好調！ もう止まらない！", "しびれる！ 電流全開！", "チップも大よろこび！"],
+    10: ["天才あらわる！ すごすぎ！", "2けた突入！ 強すぎる！", "最高！ 全回路つながった！"],
+    15: ["もう誰にも止められない！", "無敵モード突入！", "電力MAX！ 圧倒的！"],
+    20: ["神がかってる！ 達人級！", "まさに達人！ お見事！", "チップも大興奮！ 最強！"],
+    30: ["合格ルート、独走中！", "大快挙！ もうお祭りだ！", "先生もびっくりの実力！"],
+    50: ["ここに伝説、誕生！", "歴史に残る大快挙！", "レジェンド降臨！ 最強！"],
+    more: ["限界突破！ まだ伸びる！", "快進撃が止まらない！", "どこまで行くんだ！？"], // 40問と、60問から先
+    miss: ["ナイスファイト！ 次で取り返そう！", "間違えた分だけ、強くなれる！", "まだまだいける！ ここから再出発！"],
   };
-  const wordOf = (n) => (isGoalAt(n) ? any(WORDS[n] || ["記録に残る快進撃です！"]) : `あと${goalFrom(n) - n}問で、${goalFrom(n)}問連続！`);
+  // 同じ言葉が続かないように、順番に出す。どれから始めるかは、開くたびに変わる
+  const turns = {};
+  function wordFor(name) {
+    const list = WORDS[name];
+    turns[name] = (turns[name] ?? Math.floor(Math.random() * list.length)) + 1;
+    return list[turns[name] % list.length];
+  }
+  const wordOf = (n) => (isGoalAt(n) ? wordFor(WORDS[n] ? n : "more") : `あと${goalFrom(n) - n}問で、${goalFrom(n)}問連続！`);
+
+  // 新記録の印は、早すぎてうるさくならないよう、5問から付ける
+  const isRecord = (n, past) => n >= 5 && n > past;
+  // 間違えて止まったときのひとこと。新記録を出していたか、あと少しだったか、それ以外かで変える
+  function missWord(n, past) {
+    if (isRecord(n, past)) return `でも、新記録達成！ 次は${n + 1}問だ！`;
+    const rest = past + 1 - n;
+    return past >= 5 && rest <= 3 ? `惜しい！ 新記録まで、あと${rest}問だった！` : wordFor("miss");
+  }
 
   // ---------- 上の帯のカウントと、ふちの配線 ----------
 
@@ -497,15 +521,15 @@ window.FE = window.FE || {};
 
   const HIT = 400; // 節目で、数字が着地するまでのミリ秒。音（sound.js の rise）も、この時刻に合わせている
 
-  // 1問答えるたびに呼ぶ。before は答える前の連続正解、best はそれまでの最高
+  // 1問答えるたびに呼ぶ。before は答える前の連続正解、past は今の連続が始まる前までの最高
   // isRevenge は、前に間違えた問題に正解したとき。続けるのが苦手でも、復習で必ずうれしくなるようにする
-  FE.playRun = function (app, { before, now, best, isRevenge }) {
+  FE.playRun = function (app, { before, now, past, isRevenge }) {
     FE.clearRun();
     const count = showCount(app, now);
     if (now === 0) {
-      // 間違えたとき。3問以上続いていたら、続いた数だけを静かにほめる
+      // 間違えたとき。3問以上続いていたら、止まったことと、前向きなひとことを出す。粒と音は出さない
       if (before >= 3) {
-        playCard(putCard(app, "over", `<div class="combo-card"><div><p class="combo-count"><b class="num">${before}</b>問連続正解でした</p><p class="combo-word">${before >= best && before >= 5 ? "自己最高です。次は、これを超えましょう！" : "ここからまた、1問ずつ重ねましょう。"}</p></div></div>`), 0, 1500, null);
+        playCard(putCard(app, `over${isRecord(before, past) ? " combo-new" : ""}`, `<div class="combo-card"><div><p class="combo-count">連続正解は<b class="num">${before}</b>問でストップ！</p><p class="combo-word">${missWord(before, past)}</p></div></div>`), 0, 2200, null);
       }
       return;
     }
@@ -533,11 +557,11 @@ window.FE = window.FE || {};
     }
 
     const pins = isGoal ? Math.min(8, level + 3) : 4;
-    const isTop = now > best && now >= 5;
+    const isTop = isRecord(now, past);
     const card = putCard(app, `level-${level}${isGoal ? " goal" : ""}`, `${pinsHtml(pins)}<div class="combo-card">
         ${level >= 3 && isGoal ? FE.chipSvg(any(["happy", "happy", "hello", "cheer"])) : ""}
         <div><p class="combo-count"><span class="combo-roll"><b class="num" data-from="${now - 1}">${now}</b></span>問連続正解！</p>
-        ${isRevenge || isTop ? `<p class="combo-tags">${isRevenge ? '<span class="revenge">リベンジ成功</span>' : ""}${isTop ? "<span>自己最高</span>" : ""}</p>` : ""}
+        ${isRevenge || isTop ? `<p class="combo-tags">${isRevenge ? '<span class="revenge">リベンジ成功</span>' : ""}${isTop ? "<span>新記録！</span>" : ""}</p>` : ""}
         <p class="combo-word">${wordOf(now)}</p>${wireHtml(now)}</div></div>`);
     const r = card.getBoundingClientRect(); // 動かし始める前に測る
     const wait = isGoal ? 200 : 130;
@@ -554,6 +578,7 @@ window.FE = window.FE || {};
     if (isGoal) {
       number.animate([{ scale: 2.8, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 180, delay: hit - 180, fill: "backwards", easing: "cubic-bezier(0.6, 0, 1, 0.7)" });
       land(card, level, hit);
+      card.querySelector(".combo-word").animate([{ scale: 0.6, opacity: 0 }, { scale: 1.08, opacity: 1, offset: 0.55 }, { scale: 1, opacity: 1 }], { duration: 340, delay: hit + 130, fill: "backwards", easing: "ease-out" });
       const chip = card.querySelector(".chip");
       if (chip) cheer(chip, level, hit);
       if (level >= 6) later(hit, () => runFrame(level));
@@ -568,7 +593,7 @@ window.FE = window.FE || {};
   function playRevenge(app, count) {
     const card = putCard(app, "level-2 first", `${pinsHtml(4)}<div class="combo-card">
         <svg class="combo-flip" viewBox="0 0 40 40"><path d="M11 11 29 29M29 11 11 29"/><circle cx="20" cy="20" r="14" pathLength="100" transform="rotate(-90 20 20)"/></svg>
-        <div><p class="combo-count">リベンジ成功！</p><p class="combo-word">前に間違えた問題が、解けました。</p></div></div>`);
+        <div><p class="combo-count">リベンジ成功！</p><p class="combo-word">前に間違えた問題、見事クリア！</p></div></div>`);
     const r = card.getBoundingClientRect();
     playCard(card, 130, 1700, count);
     if (calm.matches) return;
