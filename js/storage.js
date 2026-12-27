@@ -3,6 +3,8 @@
 //   sessions: { start: 開始日時(ms), ms: 学習時間 }。start が1回の学習の目印になる
 //   mocks:    模試の結果 { start, exam, at: 採点日時(ms), ms: かかった時間, correct: 正解数, n: 問題数, items: [[問題ID, 選んだ番号か null], …] }。受けるまでは項目がない。
 //             items は出した順。2026-12-26 より前の結果にはない
+//   days:     目標を達成した日 { "2026-12-27": "AB" }。片方の科目だけなら "A" か "B"。受験日を選んで数え始めるまでは項目がない
+//   badges:   取った実績バッジ { バッジの id: 取った日時(ms) }。取るまでは項目がない
 window.FE = window.FE || {};
 (function (FE) {
   "use strict";
@@ -25,6 +27,11 @@ window.FE = window.FE || {};
     (m.items === undefined || (Array.isArray(m.items) &&
       m.items.every((x) => Array.isArray(x) && typeof x[0] === "string" && (x[1] === null || isCount(x[1])))));
 
+  const isMap = (d, isKey, isValue) => d === undefined ||
+    (d !== null && typeof d === "object" && !Array.isArray(d) && Object.entries(d).every(([k, v]) => isKey.test(k) && isValue(v)));
+  const isDays = (d) => isMap(d, /^\d{4}-\d{2}-\d{2}$/, (v) => v === "A" || v === "B" || v === "AB");
+  const isBadges = (d) => isMap(d, /^\w+$/, isCount);
+
   // 文字列を記録として読む。形が違えば例外を出す
   function parse(text) {
     const d = JSON.parse(text);
@@ -32,7 +39,8 @@ window.FE = window.FE || {};
       d === null || typeof d !== "object" || d.version !== VERSION ||
       !Array.isArray(d.answers) || !d.answers.every(isAnswer) ||
       !Array.isArray(d.sessions) || !d.sessions.every(isSession) ||
-      (d.mocks !== undefined && !(Array.isArray(d.mocks) && d.mocks.every(isMock)))
+      (d.mocks !== undefined && !(Array.isArray(d.mocks) && d.mocks.every(isMock))) ||
+      !isDays(d.days) || !isBadges(d.badges)
     ) {
       throw new Error("学習記録の形が違います");
     }
@@ -94,6 +102,22 @@ window.FE = window.FE || {};
     localStorage.removeItem(MOCK);
   }
 
+  // 達成した科目を足し合わせる。どちらかだけの日どうしなら "AB" になる
+  const joinExams = (x = "", y = "") => ["A", "B"].filter((e) => (x + y).includes(e)).join("");
+
+  // 目標を達成した日とバッジを足す。一度付いたものは消さず、バッジは早いほうの日時を残す
+  function putRewards(d, days, badges) {
+    if (days) {
+      d.days = { ...d.days };
+      for (const [day, exams] of Object.entries(days)) d.days[day] = joinExams(d.days[day], exams);
+    }
+    if (badges && Object.keys(badges).length > 0) {
+      d.badges = { ...d.badges };
+      for (const [id, at] of Object.entries(badges)) d.badges[id] = Math.min(at, d.badges[id] ?? at);
+    }
+  }
+  const addRewards = (days, badges) => update((d) => putRewards(d, days, badges));
+
   const loadMock = () => localStorage.getItem(MOCK);
   const saveMock = (text) => localStorage.setItem(MOCK, text);
 
@@ -132,6 +156,7 @@ window.FE = window.FE || {};
         const starts = new Set(mine.map((m) => m.start));
         d.mocks = mine.concat(incoming.mocks.filter((m) => !starts.has(m.start))).sort((x, y) => x.at - y.at);
       }
+      putRewards(d, incoming.days, incoming.badges);
     });
     return added;
   }
@@ -147,5 +172,5 @@ window.FE = window.FE || {};
   }
   const saveExamDate = (text) => setExamDate(text, Date.now());
 
-  FE.storage = { loadExamDate, saveExamDate, setExamDate, examDateAt, loadMock, saveMock, finishMock, loadLast, saveLast, check, load, addAnswer, setUnsure, saveSession, totalMs, merge, exportText };
+  FE.storage = { loadExamDate, saveExamDate, setExamDate, examDateAt, loadMock, saveMock, finishMock, addRewards, loadLast, saveLast, check, load, addAnswer, setUnsure, saveSession, totalMs, merge, exportText };
 })(window.FE);

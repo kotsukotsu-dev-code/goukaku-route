@@ -3,8 +3,7 @@ window.FE = window.FE || {};
 (function (FE) {
   "use strict";
 
-  const pad = (n) => String(n).padStart(2, "0");
-  const toText = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const toText = FE.dateText;
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
   // ---------- ようこそ ----------

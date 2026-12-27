@@ -65,6 +65,8 @@ window.FE = window.FE || {};
     };
   };
 
+  FE.RECENT = RECENT;
+  FE.judgeOf = judgeOf;
   FE.scoreOf = scoreOf;
   FE.PASS = 600;
   FE.JUDGE = { weak: "▲ 苦手", normal: "○ ふつう", strong: "◎ 得意", few: "－ データ不足" };

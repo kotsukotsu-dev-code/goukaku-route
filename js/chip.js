@@ -24,8 +24,22 @@ window.FE = window.FE || {};
   // そろえた前足。先だけ白い靴下をはいている
   const frontPaw = (x) => `<path class="white" d="M${x - 7} 110.4C${x - 7} 106.6 ${x - 4} 104.6 ${x} 104.6S${x + 7} 106.6 ${x + 7} 110.4Q${x + 7} 114.5 ${x + 3} 114.5H${x - 3}Q${x - 7} 114.5 ${x - 7} 110.4Z"/><path class="toe" d="M${x - 2.2} 110.6v2.4M${x + 2.2} 110.6v2.4"/>`;
 
+  // 着せ替え（もらえる日数や名前は reward.js）。首のものは首輪と入れかえ、顔と頭のものは頭と一緒に傾く
+  const WEAR_ART = {
+    blue: `<path class="collar blue" d="M36 77.6Q53 90 70 77.6"/>`,
+    scarf: `<path class="red" d="M33.6 75.4Q53 90.6 72.4 75.4Q74.4 80.6 70.6 84.6Q64.6 98 53 105.4Q41.4 98 35.4 84.6Q31.6 80.6 33.6 75.4Z"/><path class="fold" d="M35.6 83.4Q53 97 70.4 83.4"/>`,
+    round: `<g class="round"><circle cx="32" cy="53" r="13.2"/><circle cx="74" cy="53" r="13.2"/><path d="M45.2 51.4Q53 47.4 60.8 51.4M18.8 51L12.4 48.4M87.2 51L93.6 48.4"/></g>`,
+    shades: `<path class="bar" d="M12 47.4L18 48.6M94 47.4L88 48.6M46.4 49.6Q53 46.6 59.6 49.6"/><path class="lens" d="M20.4 43.6H43.6Q47.4 43.6 47.2 47.4C46.8 58.4 40.6 64.4 32.4 64.4S17.2 58.4 16.8 47.4Q16.6 43.6 20.4 43.6ZM62.4 43.6H85.6Q89.4 43.6 89.2 47.4C88.8 58.4 81.8 64.4 73.6 64.4S59.2 58.4 58.8 47.4Q58.6 43.6 62.4 43.6Z"/><path class="glare" d="M23 57L32 47.4M65 57L74 47.4"/>`,
+    beret: `<path class="red" d="M28.6 26.4C23.6 15.4 37.4 6.6 54 7.4C71.6 8.2 81.6 17.4 77.4 26.4Q76.4 28.6 73.8 27.8C60 23.6 46 23.6 32.2 27.8Q29.6 28.6 28.6 26.4Z"/><path class="stalk" d="M56 8L58.4 3.2"/>`,
+    phones: `<path class="band" d="M11.6 46C10.6 6.6 95.4 6.6 94.4 46"/><rect class="cup" x="3.4" y="41" width="13" height="24" rx="6"/><rect class="cup" x="89.6" y="41" width="13" height="24" rx="6"/>`,
+    scholar: `<path class="cap" d="M36.6 17V29.4Q53 34.6 69.4 29.4V17Z"/><path class="board-top" d="M53 3.6L85.6 14.6L53 25.6L20.4 14.6Z"/><path class="tassel" d="M53 14.6L77.6 18.4V27"/><circle class="gold" cx="77.6" cy="28.6" r="2.8"/>`,
+    crown: `<path class="gold" d="M35.4 28.4L31.4 9.4Q31 7 33 8.4L42.6 16L51.6 3.8Q53 2 54.4 3.8L63.4 16L73 8.4Q75 7 74.6 9.4L70.6 28.4Q53 33.6 35.4 28.4Z"/><g class="gem"><circle cx="41.6" cy="24.2" r="2.1"/><circle cx="53" cy="25.4" r="2.7"/><circle cx="64.4" cy="24.2" r="2.1"/></g>`,
+  };
+
   // normal: ふだん、happy: うれしい、cheer: 応援（前足を上げる）、hello: あいさつ（笑って前足を上げる）
-  FE.chipSvg = function (mood) {
+  // wear は着けているもの { neck, face, head }。渡さなければ、カレンダーの画面で選んだものになる
+  FE.chipSvg = function (mood, wear = FE.wearing()) {
+    const art = (slot) => WEAR_ART[wear[slot]] || "";
     const isSmiling = mood === "happy" || mood === "hello";
     const isWaving = mood === "cheer" || mood === "hello";
     const isLit = mood !== "normal";
@@ -40,7 +54,7 @@ window.FE = window.FE || {};
       <path class="body" d="${BODY}"/>
       <path class="white" d="${BIB}"/>
       ${isWaving ? "" : frontPaw(45)}${frontPaw(61)}
-      <path class="collar" d="M36 77.6Q53 90 70 77.6"/>
+      ${art("neck") || `<path class="collar" d="M36 77.6Q53 90 70 77.6"/>`}
       <g class="charm"><path d="M45.8 90.4h14.4M45.8 94.6h14.4"/><rect x="47.8" y="87" width="10.4" height="11" rx="2.4"/><rect class="core" x="50.6" y="90" width="4.8" height="5" rx="1"/></g>
       <g${tilt}>
         <path class="fur" d="${HEAD}"/>
@@ -51,6 +65,7 @@ window.FE = window.FE || {};
         <path class="nose" d="M50.9 61.6h4.2q1.5 0 .6 1.2l-1.7 2q-1 1.1-2 0l-1.7-2q-.9-1.2.6-1.2z"/>
         ${isLit ? `<path class="mouth open" d="M45.6 67.6Q49.8 69.8 53 67.4Q56.2 69.8 60.4 67.6C60.4 72.4 57.4 75.4 53 75.4S45.6 72.4 45.6 67.6Z"/><path class="tongue" d="M48.9 73.6Q53 69.9 57.1 73.6Q55.4 75.4 53 75.4T48.9 73.6Z"/>`
           : `<path class="mouth" d="M46.4 67.8Q49.8 71.6 53 68Q56.2 71.6 59.6 67.8"/>`}
+        ${art("face")}${art("head")}
       </g>
       ${isWaving ? `<path class="arm" d="${ARM}"/><circle class="mitten" cx="11.6" cy="68.4" r="9.4"/>
       <g class="bean"><ellipse cx="11.6" cy="71.4" rx="3.9" ry="3"/><circle cx="6.4" cy="66.8" r="1.7"/><circle cx="11.6" cy="64.2" r="1.7"/><circle cx="16.8" cy="66.8" r="1.7"/></g>` : ""}
@@ -58,18 +73,18 @@ window.FE = window.FE || {};
   };
 
   // 開始画面のせりふ。上にあるものほど優先する
-  FE.chipGreeting = function ({ goals, answers, weak, backupDue, isAtRisk, now, daysLeft, mock }) {
+  FE.chipGreeting = function ({ goals, answers, weak, backupDue, isAtRisk, now, daysLeft, mock, fresh, met, reviews }) {
     if (mock) return { mood: "cheer", text: `科目${mock.exam}の模試が途中です。下の「模試の続き」を押すと、止めたところから始められます。` };
     if (answers.length === 0) {
       return { mood: "hello", text: `はじめまして、案内役のチップです。基板のマスが、1つずつ試験の分野になっています。まずは${goals[0].goal === null ? "10問、いっしょに解いて" : "今日の目標から、始めて"}みませんか？` };
     }
     if (daysLeft === 0) return { mood: "hello", text: "今日が本番ですね。ここまでの積み重ねが力になります。いってらっしゃい！" };
     if (daysLeft !== null && daysLeft <= 7) {
-      return { mood: "cheer", text: `いよいよ本番まであと${daysLeft}日です。新しい問題より、間違えた問題の「復習」がおすすめです。` };
+      return { mood: "cheer", text: `いよいよ本番まであと${daysLeft}日です。${reviews > 0 ? "新しい問題より、間違えた問題の「復習」がおすすめです。" : "復習はすべて終わっています。「模試を受ける」で、時間の使い方も確かめておきましょう。"}` };
     }
     const away = FE.daysBetween(answers[answers.length - 1][3], now);
     if (away >= 3) {
-      return { mood: "hello", text: `${away}日ぶりですね。おかえりなさい！ 今日は10問だけでも十分です。` };
+      return { mood: "hello", text: `${away}日ぶりですね。おかえりなさい！ 今日は「10問」を選んで、軽めに始めても大丈夫です。` };
     }
     if (backupDue) {
       return { mood: "cheer", text: "学習記録のバックアップがまだのようです。下の「ファイルに書き出す」を押しておくと安心です。" };
@@ -78,8 +93,11 @@ window.FE = window.FE || {};
     const done = today > 0 ? `今日はもう${today}問解きましたね。` : "";
     if (today > 0 && goals[0].goal !== null) {
       const rest = goals.filter((g) => g.done < g.goal);
-      if (rest.length === 0) return { mood: "happy", text: `${done}今日の目標は、科目Aも科目Bも達成です！` };
+      if (rest.length === 0) return { mood: "happy", text: `${done}今日の目標は、科目Aも科目Bも達成です！ ${FE.wearHint(met)}` };
       if (rest.length === 1) return { mood: "cheer", text: `科目${rest[0].exam === "A" ? "B" : "A"}は、今日の目標を達成しました！ 次は科目${rest[0].exam}を、あと${rest[0].goal - rest[0].done}問解いてみませんか？` };
+    }
+    if (fresh > 0) {
+      return { mood: "hello", text: `新しいごほうびが${fresh}個、届いています！ 「カレンダー」を開くと見られます。` };
     }
     if (weak.length > 0) {
       const worst = weak.reduce((x, y) => (y.score < x.score ? y : x));

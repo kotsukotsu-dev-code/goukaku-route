@@ -52,7 +52,8 @@
 
   const examDate = () => (examText === null ? null : FE.parseDate(examText));
 
-  function pickDate(canCancel) {
+  // back は、選び終えたあとと「戻る」で開く画面
+  function pickDate(canCancel, back = showHome) {
     const { answers } = readRecord();
     const solved = new Set(answers.map((a) => a[0]));
     const current = examDate();
@@ -66,10 +67,10 @@
         examText = text;
         save(() => FE.storage.saveExamDate(text));
         syncNow();
-        showHome();
+        back();
         window.scrollTo(0, 0);
       },
-      onCancel: canCancel ? showHome : null,
+      onCancel: canCancel ? back : null,
     });
   }
 
@@ -213,6 +214,58 @@
     return restsOf(goalsOf(answers, examDate() && FE.daysBetween(now, examDate()), now));
   }
 
+  // ---------- ごほうび（決まりは reward.js、画面と演出は calendar.js） ----------
+
+  // 目標を達成した日とバッジを記録し、今回新しくなったものを返す。何もなければ null
+  function earn() {
+    const now = Date.now();
+    const record = readRecord();
+    const { answers } = record;
+    if (answers.length === 0) return null;
+    const date = examDate();
+    const goalsAt = (at) => goalsOf(answers, date && FE.daysBetween(at, date), at);
+    const metAt = (goals) => goals.filter((g) => g.goal !== null && g.done >= g.goal).map((g) => g.exam).join("");
+
+    const add = {};
+    if (!record.days && date) {
+      // この機能を付ける前に解いた日は、その日の目標を計算し直して足あとを付ける
+      const past = new Map(answers.map((a) => [FE.dateText(new Date(a[3])), a[3]]));
+      for (const [day, at] of past) if (FE.daysBetween(at, now) > 0 && metAt(goalsAt(at))) add[day] = metAt(goalsAt(at));
+    }
+    const day = FE.dateText(new Date(now));
+    const goals = goalsAt(now);
+    const before = (record.days && record.days[day]) || "";
+    const exams = ["A", "B"].filter((x) => (before + metAt(goals)).includes(x)).join("");
+    if (exams) add[day] = exams;
+    const badges = FE.newBadges(record);
+    const isNew = exams !== before;
+    const isStart = !record.days && Boolean(date);
+    if (!isNew && !isStart && badges.length === 0) return null;
+    save(() => FE.storage.addRewards(isNew || isStart ? add : null, Object.fromEntries(badges.map((id) => [id, now]))));
+
+    const days = { ...record.days, ...add };
+    const met = FE.metDays(days);
+    const item = isNew && exams === "AB" ? FE.WEARS.find((w) => w.days === met) || null : null;
+    return { goals, exams, isNew, days, met, item, badges, now };
+  }
+
+  function showCalendar() {
+    enterPage();
+    showNotice("");
+    FE.showCalendar(app, {
+      record: readRecord(),
+      examDate: examDate(),
+      onDate: () => pickDate(true, showCalendar),
+      onHome: goHome,
+    });
+  }
+
+  function goHome() {
+    showNotice("");
+    showHome();
+    window.scrollTo(0, 0);
+  }
+
   let shownAt = 0; // 開始画面を描いた日時
 
   // 開いたまま日付が変わったら、今日の日付や残り日数を新しくする
@@ -225,6 +278,7 @@
     session = null;
     const now = Date.now();
     shownAt = now;
+    earn(); // 学習の途中で戻ったときや、記録を読み込んだときの分
     const record = readRecord();
     const { answers } = record;
     const a = FE.stats("A", answers);
@@ -237,7 +291,8 @@
     const daysLeft = examDate() && FE.daysBetween(now, examDate());
     const goals = goalsOf(answers, daysLeft, now);
     const rests = restsOf(goals);
-    const greeting = FE.chipGreeting({ goals, answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), isAtRisk: isAtRisk(), now, daysLeft, mock: savedMock });
+    const fresh = FE.freshCount(record);
+    const greeting = FE.chipGreeting({ fresh, met: FE.metDays(record.days), reviews: reviewCount.A + reviewCount.B, goals, answers, weak: [...a.weak, ...b.weak], backupDue: isBackupDue(answers, now), isAtRisk: isAtRisk(), now, daysLeft, mock: savedMock });
     const streak = FE.streak(answers, now);
 
     app.className = "home";
@@ -280,8 +335,9 @@
           </fieldset>
           <button class="primary" type="submit">学習を始める <kbd>Enter</kbd></button>
           <div class="more">
-            <button type="button" data-act="mock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></svg>${savedMock ? `模試の続き（残り ${savedMock.left}）` : `模試を受ける`}</button>
+            <button type="button" data-act="mock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></svg>${savedMock ? "模試の続き" : "模試を受ける"}</button>
             <button type="button" data-act="score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V5M17 16V9"/></svg>成績を見る</button>
+            <button type="button" data-act="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FE.ICONS.calendar}"/></svg>カレンダー${fresh > 0 ? `<i class="fresh num" aria-label="新しいごほうび${fresh}個">${fresh}</i>` : ""}</button>
           </div>
         </div>
         <p class="legend">マスを押すと分野を選べます。数字は「解いた数／全部の数」、「あと○問」は得意・苦手が決まるまで、「復習」は間違いと自信なし${goals[0].goal === null ? "" : `、「今日の目標」は${FE.goalEnd(daysLeft)}に解き終える数`}です。</p>
@@ -334,6 +390,7 @@
       });
     }
     $("[data-act=score]").addEventListener("click", () => showScore(setting.exam));
+    $("[data-act=calendar]").addEventListener("click", showCalendar);
     $("[data-act=mock]").addEventListener("click", () => {
       enterPage();
       mock.showTop();
@@ -766,8 +823,9 @@
     } catch (e) {
       // 残せなくても、今の結果は見られる
     }
-    enterFrom = Date.now() + 600;
-    showDone({ ...done, unsaved });
+    const party = earn();
+    enterFrom = Date.now() + (!party ? 600 : party.isNew ? 2800 : 1200); // 演出の途中で次へ進まないようにする
+    showDone({ ...done, unsaved, party });
   }
 
   // 前回の結果。なければ null（形がおかしいものも、ないものとして扱う）
@@ -791,7 +849,7 @@
 
   // exam は、下に出す「これまでの成績」の科目。「目標」では科目Aと科目Bが混ざるので、得点は科目ごとに出す
   function showDone(done) {
-    const { exam, isGoal, name, isPast, results, unsaved, ms } = done;
+    const { exam, isGoal, name, isPast, results, unsaved, ms, party } = done;
     const record = readRecord();
     const answers = record.answers.concat(unsaved);
     const stats = FE.stats(exam, answers);
@@ -812,6 +870,7 @@
         <h1>${isPast ? "前回の結果" : isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
         ${isPhone ? "" : home}
       </header>
+      ${FE.partyHtml(party)}
       ${FE.resultHtml(byExam.map((x) => ({ title: `科目${x.exam}・${name}　${isPast ? "" : "今回の"}得点`, correct: correctCount(x.results), n: x.results.length })), [
         ["正解", `${correct}<small> / ${results.length}問</small>`],
         [isPast ? "学習時間" : "今回の学習時間", FE.formatTime(ms)],
@@ -826,6 +885,7 @@
       ${FE.eachHtml(results)}
       ${isBoth ? tabsHtml(exam) : ""}
       ${FE.reportHtml(exam, stats, byExam.find((x) => x.exam === exam).results)}`;
+    FE.bindParty(app, party);
     const back = () => showDone(done);
     $("[data-act=review]").addEventListener("click", () => mock.startReview(review.list, 0, back));
     $(".numbers").addEventListener("click", (e) => {
@@ -881,11 +941,7 @@
     : `<button type="button" data-act="weak">${name}苦手な${weak.length}分野だけ解く</button>`);
 
   function bindActions(exam) {
-    $("[data-act=home]").addEventListener("click", () => {
-      showNotice("");
-      showHome();
-      window.scrollTo(0, 0);
-    });
+    $("[data-act=home]").addEventListener("click", goHome);
     $("[data-act=weak]").addEventListener("click", () => startWeak(exam));
   }
 
@@ -896,7 +952,7 @@
     startSession();
   }
 
-  const mock = FE.createMock({ app, save, readRecord, showNotice, showHome, startWeak, syncNow });
+  const mock = FE.createMock({ app, save, readRecord, showNotice, showHome, startWeak, syncNow, earn });
 
   // ---------- ブラウザの「戻る」 ----------
 

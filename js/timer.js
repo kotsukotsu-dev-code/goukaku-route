@@ -54,6 +54,9 @@ window.FE = window.FE || {};
   FE.formatDate = (d) =>
     `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`;
 
+  // 日付を "2027-02-20" の形にする
+  FE.dateText = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
   // "2027-02-20" を日付にする。形が違うときや、ない日付のときは null
   FE.parseDate = function (text) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);

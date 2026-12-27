@@ -24,7 +24,7 @@ window.FE = window.FE || {};
   const formatLeft = (ms) => FE.formatTime(Math.ceil(Math.max(0, ms) / 1000) * 1000);
 
   // app.js から、画面の置き場所と共通の動きを受け取る
-  FE.createMock = function ({ app, save, readRecord, showNotice, showHome, startWeak, syncNow }) {
+  FE.createMock = function ({ app, save, readRecord, showNotice, showHome, startWeak, syncNow, earn }) {
     const $ = (selector) => app.querySelector(selector);
     const byId = new Map(FE.questions.map((q) => [q.id, q]));
 
@@ -346,14 +346,14 @@ window.FE = window.FE || {};
       syncNow();
 
       unsaved = isSaved ? [] : answers;
-      showResult({ exam, ms, results, correct, n: items.length, empty: items.length - answers.length });
+      showResult({ exam, ms, results, correct, n: items.length, empty: items.length - answers.length, party: earn() });
     }
 
     let unsaved = []; // 保存できなかった解答。成績の表示には足す
 
     // date は、前に受けた模試を開いたときの日時。今の成績とは時期が違うので、レーダーチャートと表は出さない
     function showResult(result) {
-      const { exam, ms, results, correct, n, empty, date } = result;
+      const { exam, ms, results, correct, n, empty, date, party } = result;
       const stats = FE.stats(exam, readRecord().answers.concat(unsaved));
       const review = FE.toReview(results);
       const missing = n - results.length;
@@ -365,6 +365,7 @@ window.FE = window.FE || {};
           <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　おつかれさまでした`}</h1>
           ${isPhone ? "" : home}
         </header>
+        ${FE.partyHtml(party)}
         ${FE.resultHtml([{ title: `科目${exam}の模試　得点`, correct, n }], [
           ["正解", `${correct}<small> / ${n}問</small>`],
           ["かかった時間", `${FE.formatTime(ms)}`],
@@ -379,6 +380,7 @@ window.FE = window.FE || {};
         ${FE.eachHtml(results)}
         ${missing > 0 ? `<p class="note">答えなかった${missing}問は、記録がないため表示できません。</p>` : ""}
         ${date ? "" : FE.reportHtml(exam, stats, results)}`;
+      FE.bindParty(app, party);
       const back = () => showResult(result);
       $("[data-act=review]").addEventListener("click", () => startReview(review.list, 0, back));
       $(".numbers").addEventListener("click", (e) => {

@@ -154,6 +154,8 @@ window.FE = window.FE || {};
     back: "M19.5 12h-14M11 6l-6 6 6 6",
     prev: "M14.5 5.5L8 12l6.5 6.5",
     next: "M9.5 5.5L16 12l-6.5 6.5",
+    soundOn: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.5 4.5 0 010 6M18 6.5a8 8 0 010 11",
+    soundOff: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5",
   };
   FE.uiIcon = (name) => `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI[name]}"/></svg>`;
   FE.icon = (name) => `<svg class="il-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[name]}"/></svg>`;
