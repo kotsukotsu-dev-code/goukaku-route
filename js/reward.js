@@ -1,5 +1,5 @@
 // ごほうびの決まり。目標を達成した日（足あと）、チップの着せ替え、実績バッジ。
-// 画面と演出は calendar.js、記録への書き込みは app.js の earn と storage.js にある。
+// 画面は prize.js、演出は calendar.js、記録への書き込みは app.js の earn と storage.js にある。
 window.FE = window.FE || {};
 (function (FE) {
   "use strict";
@@ -25,7 +25,7 @@ window.FE = window.FE || {};
   ];
   FE.nextWear = (met) => FE.WEARS.find((w) => w.days > met) || null;
 
-  // 着けているもの、カレンダーの画面を最後に見たとき、効果音を鳴らすか。学習の記録とは別のキーに入れる
+  // 着けているもの、ごほうびの画面を最後に見たとき、効果音を鳴らすか。学習の記録とは別のキーに入れる
   const LOOK = "fe-study-look";
   function loadLook() {
     try {

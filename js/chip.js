@@ -97,7 +97,7 @@ window.FE = window.FE || {};
       if (rest.length === 1) return { mood: "cheer", text: `科目${rest[0].exam === "A" ? "B" : "A"}は、今日の目標を達成しました！ 次は科目${rest[0].exam}を、あと${rest[0].goal - rest[0].done}問解いてみませんか？` };
     }
     if (fresh > 0) {
-      return { mood: "hello", text: `新しいごほうびが${fresh}個、届いています！ 「カレンダー」を開くと見られます。` };
+      return { mood: "hello", text: `新しいごほうびが${fresh}個、届いています！ 「ごほうびを見る」を押すと見られます。` };
     }
     if (weak.length > 0) {
       const worst = weak.reduce((x, y) => (y.score < x.score ? y : x));

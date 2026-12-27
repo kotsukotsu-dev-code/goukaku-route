@@ -197,7 +197,14 @@ html.phone {
 
   /* ---------- カレンダーの画面と、達成の演出 ---------- */
 
-  .pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .cal-cols, .prize-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .aside { gap: 14px; }
+  .record dl { grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .record dl div { display: block; }
+  .record dl div:nth-child(2) { border: 0; }
+  .next { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 14px; align-items: center; }
+  .next h2 { grid-column: 1 / -1; }
+  .next > .chip { width: 96px; min-height: 0; }
   .month { gap: 3px; height: 315px; }
   .month .date { left: 5px; top: 2px; font-size: 12px; }
   .month .stamp { width: 28px; height: 28px; }
@@ -205,8 +212,6 @@ html.phone {
   .month .count-of { right: 4px; top: 2px; font-size: 11px; }
   .month .count-of small { display: none; } /* 幅が足りないので、数字だけにする */
   .key-marks { gap: 2px 12px; font-size: 12px; }
-  .sum { font-size: 14px; }
-  .sum b { font-size: 18px; }
   .journey, .journey.none { grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; margin-bottom: 14px; padding: 14px; }
   .journey.none { grid-template-columns: minmax(0, 1fr); }
   .journey .track { grid-row: 1; grid-column: 1 / -1; margin: 0 30px; }
@@ -215,9 +220,9 @@ html.phone {
   .journey .until { font-size: 13px; }
   .journey .until strong { font-size: 40px; }
   .journey .when p { font-size: 14px; }
-  .calendar-page .top { flex-wrap: nowrap; }
-  .calendar-page .top > [data-act="sound"] { order: 0; flex: none; padding: 6px 12px; font-size: 14px; }
-  .calendar-page .long-name { display: none; }
+  :is(.calendar-page, .prize-page) .top { flex-wrap: nowrap; }
+  .prize-page .top > [data-act="sound"] { order: 0; flex: none; padding: 6px 12px; font-size: 14px; }
+  .prize-page .long-name { display: none; }
   .mirror { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; }
   .mirror .note { font-size: 12px; }
   .wears { gap: 8px; }

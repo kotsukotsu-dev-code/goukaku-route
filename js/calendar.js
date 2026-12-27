@@ -1,4 +1,5 @@
-// カレンダーの画面（足あと・チップの着せ替え・実績バッジ）と、目標を達成したときの演出。
+// カレンダーの画面（足あと・本番までの道のり・月の記録）と、目標を達成したときの演出。
+// 着せ替えと実績バッジの画面は prize.js にある。
 window.FE = window.FE || {};
 (function (FE) {
   "use strict";
@@ -17,19 +18,7 @@ window.FE = window.FE || {};
         <ellipse cx="14.9" cy="6.7" rx="2" ry="2.8" transform="rotate(8 14.9 6.7)"/><ellipse cx="19.3" cy="11.3" rx="1.9" ry="2.5" transform="rotate(24 19.3 11.3)"/></svg>${exams === "AB" ? "" : `<b>${exams}</b>`}</span>`;
   }
 
-  // 着せ替えの見本。耳の先から足元まで入る枠にする（一部だけを大きく見せると、切れて見えるため）
-  const bust = (w) => FE.chipSvg("normal", { [w.slot]: w.id }).replace('viewBox="0 0 120 120"', 'viewBox="-9 0 124 117"');
-
   const metName = (exams) => (exams === "AB" ? "目標を達成" : exams ? `科目${exams}だけ達成` : "");
-
-  // バッジは IC チップの形。取ると端子に電気が通る
-  function badgeSvg({ face }, isOn) {
-    const pins = [17, 28, 39].map((n) => `M${n} 4v7M${n} 45v7M4 ${n}h7M45 ${n}h7`).join("");
-    const inside = face.startsWith("@")
-      ? `<g transform="translate(16.5 16.5) scale(0.958)"><path class="face" d="${FE.ICONS[face.slice(1)]}"/></g>`
-      : `<text x="28" y="${face.length > 2 ? 33 : 34.5}" class="${face.length > 2 ? "long" : ""}">${face}</text>`;
-    return `<svg class="badge${isOn ? " on" : ""}" viewBox="0 0 56 56" aria-hidden="true"><path class="pins" d="${pins}"/><rect x="10" y="10" width="36" height="36" rx="9"/>${inside}</svg>`;
-  }
 
   // 今日から本番までの道のり。左から進み、今いる所にチップが立つ。端子を押すと、その月のカレンダーになる
   const SPARE_DAYS = 14; // 受験日の前の、復習と模試にあてる日数（picker.js の目標の計算と同じ）
@@ -46,7 +35,7 @@ window.FE = window.FE || {};
     const now = at(today);
     const half = addDays(examDate, -SPARE_DAYS);
     const isPhone = FE.view.isPhone();
-    const isRoomy = at(half) - now >= 18 && 100 - at(half) >= (isPhone ? 17 : innerWidth >= 1500 ? 12 : 14); // となりの文字と重ならないときだけ、言葉を付ける
+    const isRoomy = at(half) - now >= 18 && 100 - at(half) >= (isPhone ? 17 : 12.5); // となりの文字と重ならないときだけ、言葉を付ける
     const isHalf = left >= 21; // これより近いと、ひと回りの目安が2週間前ではなくなる
     const day = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
     const stop = (name, d, text, isNamed) => `<button type="button" class="stop ${name}" style="left:${at(d).toFixed(1)}%" data-go="${FE.dateText(d)}" aria-label="${day(d)} ${text}"><i></i>${isNamed ? `<span><b class="num">${day(d)}</b>${text}</span>` : ""}</button>`;
@@ -55,7 +44,7 @@ window.FE = window.FE || {};
         <div class="track">
           <i class="done-part" style="width:${now.toFixed(1)}%"></i>
           ${+start === +today ? "" : stop("from", start, "はじめた日", now >= 24)}
-          ${isHalf ? stop("half", half, isPhone ? "ひと回り" : "全問ひと回り", isRoomy) : ""}
+          ${isHalf ? stop("half", half, "ひと回り", isRoomy) : ""}
           ${left > 0 ? stop("today", today, "今日", 100 - now >= 18) : ""}
           ${stop("exam", examDate, "本番", true)}
           <div class="walker" style="left:${now.toFixed(1)}%">${FE.chipSvg(left === 0 ? "cheer" : "normal")}</div>
@@ -65,18 +54,11 @@ window.FE = window.FE || {};
       </section>`;
   }
 
-  const soundName = () => `${FE.uiIcon(FE.isSoundOn() ? "soundOn" : "soundOff")}<span><span class="long-name">効果音 </span>${FE.isSoundOn() ? "オン" : "オフ"}</span>`;
-
-  const shortDate = (ms) => {
-    const d = new Date(ms);
-    return `${d.getMonth() + 1}月${d.getDate()}日`;
-  };
-
   // ---------- カレンダーの画面 ----------
 
-  // record: 学習の記録、examDate: 受験日（Date か null）、onDate: 受験日を選ぶ画面へ、onHome: 最初の画面へ
-  FE.showCalendar = function (app, { record, examDate, onDate, onHome }) {
-    const { answers, days = {}, badges = {} } = record;
+  // record: 学習の記録、examDate: 受験日（Date か null）、onDate: 受験日を選ぶ画面へ、onPrizes: ごほうびの画面へ、onHome: 最初の画面へ
+  FE.showCalendar = function (app, { record, examDate, onDate, onPrizes, onHome }) {
+    const { answers, days = {} } = record;
     const today = addDays(new Date(), 0);
     const met = FE.metDays(days);
     const counts = new Map(); // 日ごとの、解いた問題数
@@ -90,18 +72,14 @@ window.FE = window.FE || {};
     const last = monthOf(examDate && examDate > today ? examDate : today);
     let month = monthOf(today);
 
-    const next = FE.nextWear(met);
-    const before = Math.max(0, ...FE.WEARS.filter((w) => w.days <= met).map((w) => w.days)); // 1つ前のごほうびの日数
-
     app.className = "score-page calendar-page";
     app.innerHTML = `
       <header class="top">
         <h1>カレンダー</h1>
-        <button type="button" data-act="sound" aria-label="効果音">${soundName()}</button>
         <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
       </header>
       ${journeyHtml(start, today, examDate)}
-      <div class="pair">
+      <div class="cal-cols">
         <section class="panel calendar">
           <header>
             <button type="button" data-move="-1" aria-label="前の月">${FE.uiIcon("prev")}</button>
@@ -111,34 +89,18 @@ window.FE = window.FE || {};
           <div class="week" aria-hidden="true">${WEEK.map((w) => `<span>${w}</span>`).join("")}</div>
           <ol class="month"></ol>
           <p class="key-marks"><span>${stampHtml("AB")}目標を達成</span><span>${stampHtml("A")}片方の科目だけ</span>${examDate ? '<span><i class="final"></i>復習と模試の2週間</span>' : ""}</p>
-          <p class="sum"></p>
         </section>
-        <section class="panel closet">
-          <h2>チップの着せ替え</h2>
-          <div class="mirror">
-            <div class="model"></div>
+        <div class="aside">
+          <section class="panel record"><h2></h2><dl></dl></section>
+          <section class="panel next">
+            <h2>次のごほうび</h2>
+            ${FE.chipSvg("happy")}
             <div>
-              <p class="met">達成した日　<strong class="num">${met}</strong>日</p>
-              ${next ? `<div class="gauge" aria-hidden="true"><i style="width:${((met - before) * 100) / (next.days - before)}%"></i></div>` : ""}
-              <p>${(FE.wearHint(met) || "全部そろいました！ おめでとうございます。").replace(/「.+?」/, '<span class="part">$&</span>')}</p>
-              <p class="note">科目Aと科目Bの両方で今日の目標を達成すると、1日と数えます。休んでも減りません。</p>
+              ${FE.gaugeHtml(met)}
+              <button type="button" data-act="prizes">${FE.uiIcon("gift")}ごほうびを見る</button>
             </div>
-          </div>
-          <div class="wears">${FE.WEARS.map((w) => {
-            const isOpen = w.days <= met;
-            return `<button type="button" data-wear="${w.id}"${isOpen ? "" : " disabled"}>${bust(w)}<b>${w.name}</b><small>${isOpen ? "" : `あと${w.days - met}日`}</small></button>`;
-          }).join("")}</div>
-        </section>
-      <section class="panel badges">
-        <h2>実績バッジ<small><b class="num">${Object.keys(badges).filter(FE.badgeOf).length}</b> / ${FE.BADGES.flatMap((g) => g.list).length}個</small></h2>
-        <div class="groups">${(() => {
-          const state = FE.badgeState(record);
-          return FE.BADGES.map((g) => `<div><h3>${g.group}</h3><ul>${g.list.map((b) => {
-            const at = badges[b.id];
-            return `<li${at ? ' class="on"' : ""}>${badgeSvg(b, Boolean(at))}<div><b>${b.name}</b><p>${b.note}</p><small>${at ? `○ ${shortDate(at)}に獲得` : state[b.id].now}</small></div></li>`;
-          }).join("")}</ul></div>`).join("");
-        })()}</div>
-      </section>
+          </section>
+        </div>
       </div>`;
     const $ = (selector) => app.querySelector(selector);
 
@@ -160,20 +122,16 @@ window.FE = window.FE || {};
         return `<li class="${kind}"${i === 0 ? ` style="grid-column-start:${d.getDay() + 1}"` : ""}><span class="date">${i + 1}</span>${n > 0 ? `<span class="count-of num" aria-hidden="true">${n}<small>問</small></span>` : ""}${isExam ? "<em>本番</em>" : stampHtml(days[text])}${name ? `<span class="sr">${name}</span>` : ""}</li>`;
       }).join("");
       const inMonth = (text) => text.startsWith(FE.dateText(month).slice(0, 7));
-      const metCount = Object.keys(days).filter((text) => days[text] === "AB" && inMonth(text)).length;
-      const solved = [...counts].filter(([text]) => inMonth(text)).reduce((s, [, n]) => s + n, 0);
-      $(".sum").innerHTML = `${month.getMonth() + 1}月の記録　<span class="part">達成 <b class="num">${metCount}</b>日</span>　<span class="part">解いた問題 <b class="num">${solved}</b>問</span>`;
-    }
-
-    function dress() {
-      const wear = FE.wearing();
-      $(".model").innerHTML = FE.chipSvg("happy");
-      if ($(".walker")) $(".walker").innerHTML = FE.chipSvg("normal");
-      for (const b of app.querySelectorAll("[data-wear]:enabled")) {
-        const isOn = Object.values(wear).includes(b.dataset.wear);
-        b.setAttribute("aria-pressed", isOn);
-        b.querySelector("small").textContent = isOn ? "○ 着用中" : "押すと着ける";
-      }
+      const sum = (list) => list.reduce((s, n) => s + n, 0);
+      const solved = [...counts].filter(([text]) => inMonth(text)).map(([, n]) => n);
+      const ms = sum(record.sessions.filter((s) => inMonth(FE.dateText(new Date(s.start)))).map((s) => s.ms));
+      $(".record h2").textContent = `${month.getMonth() + 1}月の記録`;
+      $(".record dl").innerHTML = [
+        ["目標を達成", Object.keys(days).filter((text) => days[text] === "AB" && inMonth(text)).length, "日"],
+        ["学習した日", solved.length, "日"],
+        ["解いた問題", sum(solved), "問"],
+        ["学習時間", FE.formatTime(ms), ""],
+      ].map(([name, n, unit]) => `<div><dt>${name}</dt><dd class="num">${n}<small>${unit}</small></dd></div>`).join("");
     }
 
     for (const b of app.querySelectorAll("[data-move]")) {
@@ -182,29 +140,16 @@ window.FE = window.FE || {};
         draw();
       });
     }
-    $(".wears").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-wear]");
-      if (!b) return;
-      FE.putOn(FE.WEARS.find((w) => w.id === b.dataset.wear), b.getAttribute("aria-pressed") !== "true");
-      dress();
-    });
     for (const b of app.querySelectorAll("[data-go]")) {
       b.addEventListener("click", () => {
         month = monthOf(FE.parseDate(b.dataset.go));
         draw();
       });
     }
-    $("[data-act=sound]").addEventListener("click", () => {
-      FE.setSound(!FE.isSoundOn());
-      $("[data-act=sound]").innerHTML = soundName();
-      FE.readySound();
-      setTimeout(() => FE.playSound("stamp"), 120); // オンにしたときは、どんな音かを1つ鳴らす
-    });
     $("[data-act=date]").addEventListener("click", onDate);
+    $("[data-act=prizes]").addEventListener("click", onPrizes);
     $("[data-act=home]").addEventListener("click", onHome);
     draw();
-    dress();
-    FE.markSeen(record);
     window.scrollTo(0, 0);
     $("[data-act=home]").focus({ preventScroll: true });
   };
@@ -261,7 +206,7 @@ window.FE = window.FE || {};
         </div>` : "";
     const won = badges.length > 0 ? `<div class="won"><h2>新しいバッジ</h2><ul>${badges.map((id) => {
       const b = FE.badgeOf(id);
-      return `<li>${badgeSvg(b, true)}<b>${b.name}</b></li>`;
+      return `<li>${FE.badgeSvg(b, true)}<b>${b.name}</b></li>`;
     }).join("")}</ul></div>` : "";
     return `<section class="panel party">${stage}${won}</section>`;
   };

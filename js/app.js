@@ -214,7 +214,7 @@
     return restsOf(goalsOf(answers, examDate() && FE.daysBetween(now, examDate()), now));
   }
 
-  // ---------- ごほうび（決まりは reward.js、画面と演出は calendar.js） ----------
+  // ---------- ごほうび（決まりは reward.js、画面は prize.js、演出は calendar.js） ----------
 
   // 目標を達成した日とバッジを記録し、今回新しくなったものを返す。何もなければ null
   function earn() {
@@ -256,10 +256,16 @@
       record: readRecord(),
       examDate: examDate(),
       onDate: () => pickDate(true, showCalendar),
+      onPrizes: showPrizes,
       onHome: goHome,
     });
   }
 
+  function showPrizes() {
+    enterPage();
+    showNotice("");
+    FE.showPrizes(app, { record: readRecord(), onHome: goHome });
+  }
   function goHome() {
     showNotice("");
     showHome();
@@ -309,6 +315,7 @@
           <div class="bubble">
             <p role="status">${greeting.text}</p>
             <button type="button" class="link" data-act="trivia">豆知識を聞く</button>
+            <button type="button" class="link" data-act="prizes">ごほうびを見る${fresh > 0 ? `<i class="fresh num" aria-label="新しいごほうび${fresh}個">${fresh}</i>` : ""}</button>
           </div>
         </div>
         <dl class="stats">
@@ -337,7 +344,7 @@
           <div class="more">
             <button type="button" data-act="mock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></svg>${savedMock ? "模試の続き" : "模試を受ける"}</button>
             <button type="button" data-act="score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V5M17 16V9"/></svg>成績を見る</button>
-            <button type="button" data-act="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FE.ICONS.calendar}"/></svg>カレンダー${fresh > 0 ? `<i class="fresh num" aria-label="新しいごほうび${fresh}個">${fresh}</i>` : ""}</button>
+            <button type="button" data-act="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FE.ICONS.calendar}"/></svg>カレンダー</button>
           </div>
         </div>
         <p class="legend">マスを押すと分野を選べます。数字は「解いた数／全部の数」、「あと○問」は得意・苦手が決まるまで、「復習」は間違いと自信なし${goals[0].goal === null ? "" : `、「今日の目標」は${FE.goalEnd(daysLeft)}に解き終える数`}です。</p>
@@ -391,6 +398,7 @@
     }
     $("[data-act=score]").addEventListener("click", () => showScore(setting.exam));
     $("[data-act=calendar]").addEventListener("click", showCalendar);
+    $("[data-act=prizes]").addEventListener("click", showPrizes);
     $("[data-act=mock]").addEventListener("click", () => {
       enterPage();
       mock.showTop();
