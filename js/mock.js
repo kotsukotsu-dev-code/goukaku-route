@@ -103,20 +103,36 @@ window.FE = window.FE || {};
       return `<table class="fields"><thead><tr><th>受けた日</th><th>科目</th><th>得点</th><th>正解</th><th>かかった時間</th><th>合格ライン（600点）</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
+    // 時計の絵。目盛りは1つが1問。中に1問あたりの時間の目安を書く
+    // 途中の模試（saved）では、解答ずみの数まで色を付け、目安は残り時間と残りの問題数から出す
+    function dialSvg(exam, saved = null) {
+      const n = sizeOf(exam);
+      const solved = saved ? saved.items.filter((x) => x.chosen !== null).length : n;
+      const ticks = Array.from({ length: n }, (_, i) =>
+        `<path class="tick${i < solved ? " on" : ""}" d="M60 4v${exam === "A" ? 9 : 8}" transform="rotate(${((i + 0.5) * 360) / n} 60 60)"/>`).join("");
+      const seconds = saved && solved < n ? (limitOf(exam) - saved.ms) / 1000 / (n - solved) : limitOf(exam) / 1000 / n;
+      const [time, unit] = seconds < 120 ? [Math.floor(seconds), "秒"] : [Math.floor(seconds / 60), "分"];
+      return `<svg class="dial dial-${exam}" viewBox="0 0 120 120" role="img" aria-label="1問にかけられる時間の目安は${time}${unit}">${ticks}
+          <text x="60" y="47">1問</text><text class="big" x="60" y="72">${time}<tspan class="unit" dx="2">${unit}</tspan></text><text x="60" y="89">が目安</text>
+          <g class="hand"><path d="M32 23.6A46 46 0 0 1 60 14"/><circle cx="60" cy="14" r="4"/></g></svg>`;
+    }
+
     function showTop() {
       showNotice("");
       const saved = loadSaved();
       const about = { A: "はば広い知識を問う、四肢択一の問題", B: "プログラム16問とセキュリティ4問" };
       const start = saved
         ? `<section class="panel resume">
+            ${dialSvg(saved.exam, saved)}
             <h2>科目${saved.exam}の模試が途中です</h2>
-            <p>残り <strong class="num">${formatLeft(limitOf(saved.exam) - saved.ms)}</strong>　解答ずみ <strong class="num">${saved.items.filter((x) => x.chosen !== null).length}</strong> / ${saved.items.length}問</p>
+            <p>残り <strong class="num">${formatLeft(limitOf(saved.exam) - saved.ms)}</strong>　<span>解答ずみ <strong class="num">${saved.items.filter((x) => x.chosen !== null).length}</strong> / ${saved.items.length}問</span></p>
             <div class="actions">
               <button type="button" class="primary" data-act="resume">続きから始める <kbd>Enter</kbd></button>
               <button type="button" data-act="grade">ここまでで採点する</button>
             </div>
           </section>`
         : `<div class="exams">${["A", "B"].map((exam) => `<section class="panel">
+            ${dialSvg(exam)}
             <h2>科目${exam}</h2>
             <p class="size"><strong>${FE.MOCK[exam].minutes}</strong>分　<strong>${sizeOf(exam)}</strong>問</p>
             <p class="about">${about[exam]}</p>
@@ -159,6 +175,7 @@ window.FE = window.FE || {};
       for (const b of app.querySelectorAll("[data-exam]")) b.addEventListener("click", () => startNew(b.dataset.exam));
       window.scrollTo(0, 0);
       $(".primary").focus({ preventScroll: true });
+      FE.shineMock(app);
     }
 
     function goHome() {

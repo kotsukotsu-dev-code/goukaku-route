@@ -423,15 +423,15 @@
     refresh();
     $(".primary").focus({ preventScroll: true });
     // マスにマウスを重ねたときに出す、その分野のくわしい成績
-    const tipHtml = (exam, no) => {
+    const hintHtml = (exam, no) => {
       const c = (exam === "A" ? a : b).categories.find((x) => x.no === no);
       const reviews = poolFor(exam, "review", answers).filter((q) => q.category === no).length;
       const score = c.score !== null
-        ? `<p class="tip-score"><b class="num">${c.score}</b>点<small>直近${c.n}問中 ${c.correct}問正解</small></p><div class="meter"><i style="width:${c.score / 10}%"></i><b></b></div>`
+        ? `<p class="floatcard-score"><b class="num">${c.score}</b>点<small>直近${c.n}問中 ${c.correct}問正解</small></p><div class="meter"><i style="width:${c.score / 10}%"></i><b></b></div>`
         : `<p>${c.n === 0 ? "まだ解いていません" : `あと${c.left}問で得点が出ます`}</p>`;
-      return `<p class="tip-name">${c.name}</p>${score}<p class="tip-rest">残り ${c.total - c.solved}問${reviews ? `・復習 ${reviews}問` : ""}</p>`;
+      return `<p class="floatcard-name">${c.name}</p>${score}<p class="floatcard-rest">残り ${c.total - c.solved}問${reviews ? `・復習 ${reviews}問` : ""}</p>`;
     };
-    FE.shine(app, solvedCount, tipHtml);
+    FE.shine(app, solvedCount, hintHtml);
     FE.arrive(from);
   }
 
@@ -956,6 +956,7 @@
     bindActions(exam);
     window.scrollTo(0, 0);
     $("[aria-pressed=true]").focus({ preventScroll: true });
+    FE.shineScore(app, exam);
   }
 
   const tabsHtml = (exam) =>

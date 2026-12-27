@@ -1,6 +1,7 @@
 // 画面の動き。トップ画面では、配線に電流を流し、マウスに合わせて盤面を光らせ、チップを動かす。
 // 「ようこそ」から受験日、トップ画面までは、チップが画面をまたいで跳び、ひと続きに見せる。
-// 成績の画面では、グラフを中心から広げる。問題を解く画面では、何も動かさない。
+// カレンダーではチップが道のりを歩き、成績ではグラフと表が連動し、模試の入口では時計が回る。
+// 問題を解く画面では、何も動かさない。
 // 文字や位置は変えない（マスの位置を測る drawWires・movePiece に影響しないよう、マス自体は拡大しない）。
 window.FE = window.FE || {};
 (function (FE) {
@@ -301,40 +302,74 @@ window.FE = window.FE || {};
   }
   for (const type of ["pointermove", "pointerdown", "keydown", "scroll"]) window.addEventListener(type, stayAwake, { passive: true });
 
-  // ---------- マスのくわしい成績（PC版で、マウスを重ねたとき） ----------
+  // ---------- マスや日に重ねて出す札 ----------
 
-  function bindTips(tipHtml) {
-    if (!canHover.matches || FE.view.isPhone()) return;
-    const board = app.querySelector(".board");
-    const tip = document.createElement("div");
-    tip.className = "tip";
-    tip.setAttribute("aria-hidden", "true"); // 同じ内容は「成績を見る」の表にある
-    board.append(tip);
+  // box（position: relative）の中で、部品の上に札を出す。PC版はマウスを重ねたとき、スマホ版は（byTap なら）押したとき
+  function bindHints(box, selector, htmlOf, byTap) {
+    const isMouse = canHover.matches && !FE.view.isPhone();
+    if (!isMouse && !byTap) return;
+    const hint = document.createElement("div");
+    hint.className = "floatcard";
+    hint.setAttribute("aria-hidden", "true"); // マスの成績は「成績を見る」の表に、日の記録はマスの読み上げにもある
+    box.append(hint);
     let timer = 0;
-    const show = (cell) => {
-      const [exam, no] = cell.querySelector("input").value.split(":");
-      tip.innerHTML = tipHtml(exam, Number(no));
-      const b = board.getBoundingClientRect();
-      const pad = cell.querySelector(".pad").getBoundingClientRect();
-      const center = pad.left + pad.width / 2 - b.left;
-      const left = Math.max(8, Math.min(center - tip.offsetWidth / 2, b.width - tip.offsetWidth - 8));
-      tip.style.left = `${left}px`;
-      tip.style.top = `${pad.top - b.top - tip.offsetHeight - 14}px`;
-      tip.style.setProperty("--tail", `${center - left}px`);
-      tip.classList.add("on");
+    let target = null;
+    const show = (el) => {
+      target = el;
+      hint.innerHTML = htmlOf(el);
+      const zoom = zoomOf(box);
+      const b = box.getBoundingClientRect();
+      const r = (el.querySelector(".pad") || el).getBoundingClientRect();
+      const center = (r.left + r.width / 2 - b.left) / zoom;
+      const left = Math.max(8, Math.min(center - hint.offsetWidth / 2, b.width / zoom - hint.offsetWidth - 8));
+      hint.style.left = `${left}px`;
+      const top = (r.top - b.top) / zoom - hint.offsetHeight - (el.querySelector(".pad") ? 14 : 8);
+      const isBelow = byTap && top < 60; // カレンダーの1段目では、月の名前を隠さないよう下に出す
+      hint.classList.toggle("below", isBelow);
+      hint.style.top = `${isBelow ? (r.bottom - b.top) / zoom + 8 : top}px`;
+      hint.style.setProperty("--tail", `${center - left}px`);
+      hint.classList.add("on");
     };
-    const hide = () => {
+    const hide = (after = 60) => {
       clearTimeout(timer);
-      timer = setTimeout(() => tip.classList.remove("on"), 60);
+      target = null;
+      timer = setTimeout(() => hint.classList.remove("on"), after);
     };
-    for (const cell of board.querySelectorAll("label.cell")) {
-      cell.addEventListener("mouseenter", () => {
+    const pick = (e) => e.target.closest?.(selector);
+    if (isMouse) {
+      box.addEventListener("mouseover", (e) => {
+        const el = pick(e);
+        if (!el || el === target) return;
         clearTimeout(timer);
-        timer = setTimeout(show, tip.classList.contains("on") ? 0 : 260, cell);
+        target = el;
+        timer = setTimeout(show, hint.classList.contains("on") ? 0 : 260, el);
       });
-      cell.addEventListener("mouseleave", hide);
-      cell.addEventListener("click", hide); // 跳んできたコマが札に隠れないように
+      box.addEventListener("mouseout", (e) => {
+        if (target && !target.contains(e.relatedTarget)) hide();
+      });
     }
+    box.addEventListener("click", (e) => {
+      const el = pick(e);
+      if (!byTap) return hide(); // 跳んできたコマが札に隠れないように
+      clearTimeout(timer);
+      if (!el || (!isMouse && el === target)) hide(0); // もう一度押すと閉じる
+      else show(el);
+    });
+  }
+
+  // 画面全体を拡大しているとき（幅の広いPC）の倍率。測った位置を、置く位置に直すのに使う
+  const zoomOf = (el) => el.currentCSSZoom || 1;
+
+  // 数字が0から数え上がる。文字そのものは変えず、上に重ねて見せる
+  function countUp(el, delay = 0) {
+    const n = Number(el?.textContent);
+    if (!Number.isInteger(n) || n < 2 || !CSS.registerProperty) return;
+    el.classList.add("counting");
+    const count = el.animate([{ "--n": 0 }, { "--n": n }], { duration: Math.min(1000, 420 + n * 2), delay, fill: "both", easing: "cubic-bezier(0.15, 0.7, 0.3, 1)" });
+    count.finished.catch(() => {}).then(() => {
+      el.classList.remove("counting");
+      count.cancel();
+    });
   }
 
   // ---------- 成績と結果の画面 ----------
@@ -382,6 +417,12 @@ window.FE = window.FE || {};
     const isNew = name !== shown;
     const isFirst = shown === "";
     shown = name;
+    const report = root.querySelector(".report:not([data-bound])");
+    if (report) {
+      report.dataset.bound = "";
+      bindReport(report);
+    }
+    if (/quiz/.test(name)) for (const el of document.querySelectorAll("body > :is(.trail, .day-card)")) el.remove(); // 問題の画面には何も残さない
     if (calm.matches || /quiz/.test(name)) return;
     const isFlying = isCarried;
     isCarried = false;
@@ -402,6 +443,11 @@ window.FE = window.FE || {};
   // 下から少しせり上がりながら現れる
   function rise(items, delay, step = 0) {
     [...items].forEach((el, i) => el.animate([{ opacity: 0, translate: "0 16px" }, { opacity: 1, translate: "0 0" }], { duration: 420, delay: delay + i * step, fill: "backwards", easing: SPREAD }));
+  }
+
+  // 枠が、少し小さい所から元の大きさになって現れる。下へはみ出さないので、スクロールバーが出ない
+  function appear(items, delay, step = 0) {
+    [...items].forEach((el, i) => el.animate([{ opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1 }], { duration: 380, delay: delay + i * step, fill: "backwards", easing: SPREAD }));
   }
 
   // チップが端子に飛び降りると、そこから配線がのび、分野の名前がともっていく
@@ -452,8 +498,8 @@ window.FE = window.FE || {};
 
   // 画面を変える前に、チップと選んだ日の場所を覚える
   FE.leave = function (root) {
-    if (calm.matches || !/^(home|welcome)/.test(root.className)) return null;
-    const chip = root.querySelector(".hero .chip, .guide .chip")?.getBoundingClientRect();
+    if (calm.matches || !/^(home|welcome)|calendar-page/.test(root.className)) return null;
+    const chip = root.querySelector(".hero .chip, .guide .chip, .walker .chip")?.getBoundingClientRect();
     if (!chip || chip.bottom < 0) return null;
     const day = root.querySelector(".days .decided");
     return { page: root.className, chip, day: day && { box: day.getBoundingClientRect(), text: day.textContent } };
@@ -470,9 +516,10 @@ window.FE = window.FE || {};
     const duration = Math.min(700, 400 + far * 0.4);
     const points = arc(a, b, Math.min(90, 26 + far * 0.16));
     const grow = from.width / to.width;
+    const zoom = zoomOf(chip);
     const holder = chip.parentElement;
     holder.style.zIndex = 5;
-    chip.animate(points.map(([x, y, t]) => ({ translate: `${x - b[0]}px ${y - b[1]}px`, scale: 1 + (grow - 1) * (1 - t) })), { duration, easing: "cubic-bezier(0.35, 0.1, 0.5, 1)" })
+    chip.animate(points.map(([x, y, t]) => ({ translate: `${(x - b[0]) / zoom}px ${(y - b[1]) / zoom}px`, scale: 1 + (grow - 1) * (1 - t) })), { duration, easing: "cubic-bezier(0.35, 0.1, 0.5, 1)" })
       .finished.catch(() => {}).then(() => { holder.style.zIndex = ""; });
     land(chip, duration);
     wave(chip, duration + 250);
@@ -492,7 +539,7 @@ window.FE = window.FE || {};
     el.setAttribute("aria-hidden", "true");
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    app.append(el);
+    document.body.append(el);
     return el;
   }
 
@@ -539,15 +586,14 @@ window.FE = window.FE || {};
     if (!from || from.page === app.className) return;
     window.scrollTo(0, 0);
     carry(app.querySelector(".hello .chip-button .chip"), from.chip);
-    for (const el of app.querySelectorAll(":scope > :not(.hello, .trail), .hello :is(.bubble, .stats, .dates)")) {
+    for (const el of app.querySelectorAll(":scope > :not(.hello), .hello :is(.bubble, .stats, .dates)")) {
       el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     }
-    if (from.day) flyDay(from.day);
+    if (from.day) flyDay(from.day, app.querySelector(".until dd"));
   };
 
-  // 選んだ日が飛んできて、「受験日まで」の数字になる
-  function flyDay({ box, text }) {
-    const goal = app.querySelector(".until dd");
+  // 選んだ日が飛んできて、「受験日まで」の数字（goal）になる
+  function flyDay({ box, text }, goal) {
     const to = goal.getBoundingClientRect();
     const a = [box.left + box.width / 2, box.top + box.height / 2];
     const b = [to.left + to.width / 2, to.top + to.height / 2];
@@ -559,11 +605,213 @@ window.FE = window.FE || {};
     goal.animate([{ scale: 1 }, { scale: 1.3, offset: 0.35 }, { scale: 1 }], { duration: 460, delay: duration - 60, easing: "ease-out" });
   }
 
-  // トップ画面を描いたあとに呼ぶ。solved は解いた問題の数、tipHtml(科目, 分野) はマスに重ねて出す成績
-  FE.shine = async function (home, solved, tipHtml) {
+  // ---------- カレンダー ----------
+
+  // from は FE.leave が覚えた前の画面（なければ null）、hintOf(日) はその日の記録の札
+  FE.shineCalendar = function (root, from, hintOf) {
+    const mine = begin(root);
+    bindHints(root.querySelector(".calendar"), ".month li", (li) => hintOf(li.dataset.day), true);
+    if (calm.matches) return;
+    appear(root.querySelectorAll(".calendar, .aside > *"), 60, 80);
+    shineDays(root, 260);
+    const track = root.querySelector(".track");
+    if (!track) return;
+    // 始めの日から今日まで配線がのび、通った端子が順にともる
+    const walker = track.querySelector(".walker");
+    const now = parseFloat(walker.style.left);
+    const GROW = 700;
+    track.querySelector(".done-part").animate([{ width: "0%" }, {}], { duration: GROW, easing: "ease-out" });
+    for (const stop of track.querySelectorAll(".stop")) {
+      const at = parseFloat(stop.style.left);
+      const delay = at <= now ? (at / (now || 1)) * GROW * 0.8 : GROW * 0.8 + (at - now) * 5;
+      stop.animate([{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], { duration: 360, delay, fill: "backwards", easing: SPRING });
+    }
+    const chip = walker.querySelector(".chip");
+    if (from && from.page !== root.className) carry(chip, from.chip);
+    else walk(chip, (now / 100) * track.clientWidth);
+    const until = root.querySelector(".until strong");
+    if (from?.day) flyDay(from.day, until);
+    else countUp(until, 100);
+    blink(mine);
+    runAlong(mine, track, now);
+  };
+
+  // チップが、左から跳ねながら歩いてくる
+  function walk(chip, far) {
+    const hops = Math.max(1, Math.min(6, Math.round(far / 46)));
+    const frames = [];
+    for (let i = 0; i <= hops * 6; i++) {
+      const t = i / (hops * 6);
+      const h = (i % 6) / 6;
+      frames.push({ translate: `${-far * (1 - t)}px ${-14 * 4 * h * (1 - h)}px` });
+    }
+    chip.animate(frames, { duration: 300 + hops * 130 });
+    land(chip, 300 + hops * 130);
+  }
+
+  // 今日から本番へ、ときどき電流が流れて、本番の端子がともる
+  async function runAlong(mine, track, now) {
+    if (now >= 100) return;
+    const bolt = document.createElement("i");
+    bolt.className = "bolt";
+    track.append(bolt);
+    await wait(1500);
+    while (isOn(mine)) {
+      if (!document.hidden) {
+        const duration = 500 + (100 - now) * 9;
+        bolt.animate([{ left: `${now + 5}%`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.9 }, { left: "100%", opacity: 0 }], { duration, easing: "ease-in-out" });
+        track.querySelector(".stop.exam i").animate([{ boxShadow: "0 0 0 0 rgb(210 60 10 / 0.45)" }, { boxShadow: "0 0 0 12px rgb(210 60 10 / 0)" }], { duration: 800, delay: duration - 80, easing: "ease-out" });
+      }
+      await wait(5200);
+    }
+  }
+
+  // 日のマスがななめに現れ、足あとが古い日から順に押される
+  function shineDays(root, first) {
+    const list = [...root.querySelectorAll(".month li")];
+    const start = parseInt(list[0].style.gridColumnStart, 10) - 1;
+    let stamps = 0;
+    list.forEach((li, i) => {
+      const at = start + i;
+      const delay = first + (Math.floor(at / 7) + (at % 7)) * 18;
+      li.animate([{ offset: 0, opacity: 0 }], { duration: 240, delay, fill: "backwards" });
+      li.querySelector(".stamp")?.animate([{ opacity: 0, scale: 2.2 }, { opacity: 1, scale: 0.88, offset: 0.65 }, { opacity: 1, scale: 1 }], { duration: 300, delay: first + 260 + 60 * stamps++, fill: "backwards", easing: "ease-in" });
+      if (li.matches(".exam")) li.animate([{ offset: 0, scale: 0.7 }, { offset: 0.6, scale: 1.08 }], { duration: 420, delay: delay + 160, fill: "backwards", easing: "ease-out" });
+    });
+    root.querySelectorAll(".record dd").forEach((dd, i) => {
+      const n = dd.querySelector("b");
+      if (/^\d+$/.test(n.textContent)) countUp(n, first + i * 70);
+      else dd.animate([{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], { duration: 380, delay: first + i * 70, fill: "backwards", easing: SPREAD });
+    });
+  }
+
+  FE.shineMonth = function (root, side) {
+    if (calm.matches || side === 0) return;
+    FE.turnMonth(root.querySelector(".month"), side);
+    shineDays(root, 0);
+  };
+
+  // ---------- 成績 ----------
+
+  // グラフと表を結び付ける。PC版はマウスを重ねた分野が両方で目立ち、スマホ版はグラフの名前を押すと表のその行へ移る
+  function bindReport(report) {
+    const svg = report.querySelector(".radar");
+    const table = report.querySelector(".fields");
+    const same = (axis) => report.querySelectorAll(`[data-axis="${axis}"]`);
+    const focus = (axis) => {
+      for (const el of report.querySelectorAll("[data-axis].on")) el.classList.remove("on");
+      svg.classList.toggle("focus", axis !== null);
+      if (axis !== null) for (const el of same(axis)) el.classList.add("on");
+    };
+    if (canHover.matches && !FE.view.isPhone()) {
+      report.addEventListener("mouseover", (e) => {
+        const el = e.target.closest("[data-axis]");
+        focus(el && el.tagName !== "line" ? el.dataset.axis : null);
+        table.classList.toggle("focus", Boolean(el && el.closest(".radar") && el.tagName !== "line"));
+      });
+      report.addEventListener("mouseleave", () => {
+        focus(null);
+        table.classList.remove("focus");
+      });
+      return;
+    }
+    svg.addEventListener("click", (e) => {
+      const axis = e.target.closest("text, .dot")?.dataset.axis;
+      if (axis === undefined) return;
+      const rows = [...table.querySelectorAll(`tr[data-axis="${axis}"]`)];
+      rows[0].scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+      for (const td of rows.flatMap((r) => [...r.cells])) td.animate([{ offset: 0, backgroundColor: "#bfe8d3" }, { offset: 0.6, backgroundColor: "#bfe8d3" }], { duration: 1800, delay: 250, easing: "ease-out" });
+    });
+  }
+
+  // exam は出している科目。科目を切り替えたときは、その向きにすべる
+  let lastExam = null;
+  FE.shineScore = function (root, exam) {
+    const isTurned = page === root.className && app === root && lastExam !== null && lastExam !== exam;
+    lastExam = exam;
+    const mine = begin(root);
+    if (calm.matches) return;
+    if (isTurned) {
+      const side = exam === "B" ? 1 : -1;
+      for (const panel of root.querySelectorAll(".report > *")) panel.animate([{ opacity: 0, translate: `${side * 28}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 320, easing: SPREAD });
+    } else {
+      appear(root.querySelectorAll(".report > *"), 0, 90);
+    }
+    countUp(root.querySelector(".total strong"), 150);
+    root.querySelectorAll(".fields tbody tr").forEach((tr, i) => tr.animate([{ offset: 0, opacity: 0, translate: "0 8px" }], { duration: 300, delay: 160 + i * 22, fill: "backwards", easing: SPREAD }));
+    circle(mine);
+  };
+
+  // グラフのふちを、ときどき電流がひと回りする
+  async function circle(mine) {
+    await wait(1500);
+    while (isOn(mine)) {
+      const area = app.querySelector(".radar .area");
+      if (!area) return;
+      if (!document.hidden) {
+        const light = area.cloneNode();
+        light.removeAttribute("style");
+        light.setAttribute("class", "spark");
+        light.setAttribute("pathLength", "100");
+        light.setAttribute("stroke-dasharray", "7 93");
+        area.after(light);
+        light.animate([{ strokeDashoffset: 0, opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { strokeDashoffset: -100, opacity: 0 }], { duration: 2000 }).finished.catch(() => {}).then(() => light.remove());
+      }
+      await wait(6000);
+    }
+  }
+
+  // ---------- 模試の入口 ----------
+
+  // 針がひと回りし、通った目盛りがともる
+  function sweep(dial, delay, isFirst) {
+    const LAP = 1100;
+    dial.querySelector(".hand").animate([{ transform: "rotate(0deg)", opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.92 }, { transform: "rotate(360deg)", opacity: 0 }], { duration: LAP, delay, easing: "linear" });
+    const ticks = dial.querySelectorAll(".tick");
+    const lit = getComputedStyle(app).getPropertyValue("--lit");
+    ticks.forEach((tick, i) => {
+      if (!tick.matches(".on")) return;
+      const at = delay + ((i + 0.5) / ticks.length) * LAP;
+      if (isFirst) tick.animate([{ offset: 0, stroke: "#cfd6dc" }], { duration: 160, delay: at, fill: "backwards" });
+      else tick.animate([{}, { stroke: "#5fe0a8", offset: 0.3 }, { stroke: lit }], { duration: 420, delay: at });
+    });
+  }
+
+  FE.shineMock = function (root) {
+    const mine = begin(root);
+    if (calm.matches) return;
+    const dials = [...root.querySelectorAll(".dial")];
+    appear(root.querySelectorAll(".exams .panel, .mock-top > .panel"), 0, 80);
+    root.querySelectorAll(".mock-top > .panel li, .past tr").forEach((el, i) => el.animate([{ offset: 0, opacity: 0, translate: "0 8px" }], { duration: 320, delay: 260 + i * 60, fill: "backwards", easing: SPREAD }));
+    dials.forEach((dial, i) => {
+      sweep(dial, 250 + i * 160, true);
+      dial.closest(".panel").addEventListener("mouseenter", () => canHover.matches && sweep(dial, 0, false));
+    });
+    root.querySelectorAll(".exams .size strong").forEach((n, i) => countUp(n, 150 + i * 60));
+    tickOn(mine, dials);
+  };
+
+  // そのあとも、ときどき針が回り、開始ボタンを光が横切る
+  async function tickOn(mine, dials) {
+    await wait(1900);
+    const buttons = app.querySelectorAll(".primary");
+    for (let i = 0; isOn(mine); i++) {
+      if (!document.hidden) {
+        if (i % 2 === 0) sheen(buttons[(i / 2) % buttons.length]);
+        else sweep(dials[((i - 1) / 2) % dials.length], 0, false);
+      }
+      await wait(3200);
+    }
+  }
+
+  // トップ画面を描いたあとに呼ぶ。solved は解いた問題の数、hintHtml(科目, 分野) はマスに重ねて出す成績
+  FE.shine = async function (home, solved, hintHtml) {
     const mine = begin(home);
     drawScenery();
-    bindTips(tipHtml);
+    bindHints(home.querySelector(".board"), "label.cell", (cell) => {
+      const [exam, no] = cell.querySelector("input").value.split(":");
+      return hintHtml(exam, Number(no));
+    });
     stayAwake();
     const isNew = solved !== lastSolved;
     lastSolved = solved;

@@ -72,6 +72,26 @@ window.FE = window.FE || {};
     const last = monthOf(examDate && examDate > today ? examDate : today);
     let month = monthOf(today);
 
+    // 日に重ねて出す札。その日に解いた科目ごとの数と、学習時間
+    function dayHint(text) {
+      const d = FE.parseDate(text);
+      const ofDay = (at) => FE.dateText(new Date(at)) === text;
+      const rows = ["A", "B"].map((exam) => {
+        const list = answers.filter((a) => ofDay(a[3]) && a[0].startsWith(exam));
+        return list.length === 0 ? "" : `<p class="floatcard-list">科目${exam}　<b class="num">${list.length}</b>問<small>正解 ${list.filter((a) => a[2] === 1).length}問</small></p>`;
+      }).join("");
+      const ms = record.sessions.filter((s) => ofDay(s.start)).reduce((s, x) => s + x.ms, 0);
+      const toExam = examDate === null ? -1 : FE.daysBetween(d, examDate);
+      const rest = [
+        metName(days[text]),
+        ms > 0 ? `学習時間 ${FE.formatTime(ms)}` : "",
+        toExam === 0 ? "本番の日です" : toExam > 0 && d >= today ? `本番まで、あと${toExam}日` : "",
+        rows === "" && d < today ? "学習の記録はありません" : "",
+      ].filter(Boolean);
+      return `<p class="floatcard-name">${FE.formatDate(d)}</p>${rows}${rest.map((t) => `<p class="floatcard-rest">${t}</p>`).join("")}`;
+    }
+
+    const from = FE.leave(app);
     app.className = "score-page calendar-page";
     app.innerHTML = `
       <header class="top">
@@ -88,7 +108,7 @@ window.FE = window.FE || {};
           </header>
           <div class="week" aria-hidden="true">${WEEK.map((w) => `<span>${w}</span>`).join("")}</div>
           <ol class="month"></ol>
-          <p class="key-marks"><span>${stampHtml("AB")}目標を達成</span><span>${stampHtml("A")}片方の科目だけ</span>${examDate ? '<span><i class="final"></i>復習と模試の2週間</span>' : ""}</p>
+          <p class="key-marks"><span>${stampHtml("AB")}目標を達成</span><span>${stampHtml("A")}片方の科目だけ</span>${examDate ? '<span><i class="final"></i>復習と模試の2週間</span>' : ""}<span>日を押すと、その日の記録が出ます</span></p>
         </section>
         <div class="aside">
           <section class="panel record"><h2></h2><dl></dl></section>
@@ -119,7 +139,7 @@ window.FE = window.FE || {};
         const isFinal = toExam > 0 && toExam <= SPARE_DAYS;
         const name = [isExam ? "受験日" : "", metName(days[text]), n > 0 ? `${n}問` : ""].filter(Boolean).join("、");
         const kind = [+d === +today ? "today" : "", days[text] ? "met" : n > 0 ? "studied" : "", isExam ? "exam" : isFinal ? "final" : ""].filter(Boolean).join(" ");
-        return `<li class="${kind}"${i === 0 ? ` style="grid-column-start:${d.getDay() + 1}"` : ""}><span class="date">${i + 1}</span>${n > 0 ? `<span class="count-of num" aria-hidden="true">${n}<small>問</small></span>` : ""}${isExam ? "<em>本番</em>" : stampHtml(days[text])}${name ? `<span class="sr">${name}</span>` : ""}</li>`;
+        return `<li class="${kind}" data-day="${text}"${i === 0 ? ` style="grid-column-start:${d.getDay() + 1}"` : ""}><span class="date">${i + 1}</span>${n > 0 ? `<span class="count-of num" aria-hidden="true">${n}<small>問</small></span>` : ""}${isExam ? "<em>本番</em>" : stampHtml(days[text])}${name ? `<span class="sr">${name}</span>` : ""}</li>`;
       }).join("");
       const inMonth = (text) => text.startsWith(FE.dateText(month).slice(0, 7));
       const sum = (list) => list.reduce((s, n) => s + n, 0);
@@ -131,20 +151,20 @@ window.FE = window.FE || {};
         ["学習した日", solved.length, "日"],
         ["解いた問題", sum(solved), "問"],
         ["学習時間", FE.formatTime(ms), ""],
-      ].map(([name, n, unit]) => `<div><dt>${name}</dt><dd class="num">${n}<small>${unit}</small></dd></div>`).join("");
+      ].map(([name, n, unit]) => `<div><dt>${name}</dt><dd class="num"><b>${n}</b><small>${unit}</small></dd></div>`).join("");
     }
 
+    function move(to) {
+      const side = Math.sign(to - month);
+      month = to;
+      draw();
+      FE.shineMonth(app, side);
+    }
     for (const b of app.querySelectorAll("[data-move]")) {
-      b.addEventListener("click", () => {
-        month = new Date(month.getFullYear(), month.getMonth() + Number(b.dataset.move), 1);
-        draw();
-      });
+      b.addEventListener("click", () => move(new Date(month.getFullYear(), month.getMonth() + Number(b.dataset.move), 1)));
     }
     for (const b of app.querySelectorAll("[data-go]")) {
-      b.addEventListener("click", () => {
-        month = monthOf(FE.parseDate(b.dataset.go));
-        draw();
-      });
+      b.addEventListener("click", () => move(monthOf(FE.parseDate(b.dataset.go))));
     }
     $("[data-act=date]").addEventListener("click", onDate);
     $("[data-act=prizes]").addEventListener("click", onPrizes);
@@ -152,6 +172,7 @@ window.FE = window.FE || {};
     draw();
     window.scrollTo(0, 0);
     $("[data-act=home]").focus({ preventScroll: true });
+    FE.shineCalendar(app, from, dayHint);
   };
 
   // ---------- 目標を達成したときの演出 ----------

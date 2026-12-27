@@ -212,6 +212,13 @@ html.phone {
 
   .exams { grid-template-columns: minmax(0, 1fr); }
   .exams .primary { width: 100%; }
+  /* 時計は小さくし、中の文字だけ大きめに保つ。途中の模試は、時計の左で折り返す */
+  .dial { right: 14px; top: 8px; width: 92px; height: 92px; }
+  .dial text, .dial .unit { font-size: 15px; }
+  .dial .big { font-size: 28px; }
+  .mock-top .resume h2, .mock-top .resume > p { padding-right: 100px; }
+  .mock-top .resume > p { min-height: 60px; }
+  .mock-top .resume > p span { display: inline-block; }
   .mock-top li { margin-bottom: 4px; }
   .past .fields { font-size: 13px; }
   .past .fields td:nth-child(3) { font-size: 20px; }

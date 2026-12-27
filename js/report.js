@@ -32,7 +32,7 @@ window.FE = window.FE || {};
 
     const spokes = axes.map((_, i) => {
       const [x, y] = point(i, 1000);
-      return `<line class="grid" x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+      return `<line class="grid" data-axis="${i}" x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
     }).join("");
 
     const labels = axes.map((a, i) => {
@@ -44,14 +44,14 @@ window.FE = window.FE || {};
       const isBottom = y > CY + R * 0.8; // 下の角の名前は、図の線に重ならないよう下げる
       const top = y + up - (y < CY ? (names.length - 1) * line : 0) + (isBottom ? 12 : 0);
       const value = a.score !== null ? a.score + "点" : a.n > 0 ? `あと${a.left}問` : "まだ";
-      return `<text x="${x.toFixed(1)}" y="${top.toFixed(1)}" text-anchor="${side}">${names[0]}${names.slice(1).map((t) => `<tspan x="${x.toFixed(1)}" dy="${line}">${t}</tspan>`).join("")}<tspan class="value" x="${x.toFixed(1)}" dy="${line}">${value}</tspan></text>`;
+      return `<text data-axis="${i}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" text-anchor="${side}">${names[0]}${names.slice(1).map((t) => `<tspan x="${x.toFixed(1)}" dy="${line}">${t}</tspan>`).join("")}<tspan class="value" x="${x.toFixed(1)}" dy="${line}">${value}</tspan></text>`;
     }).join("");
 
     // 得点がまだ出ない分野は点を打たず、線も通さない（0点と見分けるため）
     const known = axes.map((a, i) => ({ ...a, i })).filter((a) => a.score !== null);
     const dots = known.map((a) => {
       const [x, y] = point(a.i, a.score);
-      return `<g class="dot"><circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14"/><circle class="mark" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><title>${a.name}：${a.score}点（${a.n}問中${a.correct}問正解）</title></g>`;
+      return `<g class="dot" data-axis="${a.i}"><circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14"/><circle class="mark" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><title>${a.name}：${a.score}点（${a.n}問中${a.correct}問正解）</title></g>`;
     }).join("");
 
     return `<svg class="radar" viewBox="0 0 ${width} ${height}" role="img" aria-label="分野別の得点のレーダーチャート。数値は分野別の表と同じです">
@@ -60,11 +60,12 @@ window.FE = window.FE || {};
       ${ring(FE.PASS, "pass")}
       ${dots}${labels}
     </svg>
-    <p class="key"><span class="key-pass"></span><span class="part">合格ライン（600点）</span>　<span class="part">外側の線が1000点です</span></p>`;
+    <p class="key"><span class="key-pass"></span><span class="part">合格ライン（600点）</span>　<span class="part">外側の線が1000点です</span>${isPhone ? '　<span class="part">分野の名前を押すと、下の表へ移ります</span>' : ""}</p>`;
   }
 
   // now: 今回の結果 [{ category, correct }]。成績だけを見るときは null
   function table(exam, categories, now) {
+    const majors = Object.keys(FE.MAJORS);
     const head = `${exam === "A" ? `<th class="major">大分類</th>` : ""}<th>分野</th>${now ? "<th>今回</th>" : ""}<th>直近20問</th><th>得点</th><th>判定</th>`;
     const rows = categories.map((c, i) => {
       const isFirst = i === 0 || categories[i - 1].major !== c.major;
@@ -72,7 +73,7 @@ window.FE = window.FE || {};
         ? `<th class="major" scope="rowgroup" rowspan="${categories.filter((x) => x.major === c.major).length}">${FE.MAJORS[c.major]}</th>` : "";
       const mine = now ? now.filter((x) => x.category === c.no) : [];
       const cell = (correct, n) => (n === 0 ? "" : `${correct} / ${n}`);
-      return `<tr class="${c.judge}">${major}<td class="name">${FE.view.isPhone() ? parts(FE.nameParts(c.name)) : c.name}</td>
+      return `<tr class="${c.judge}" data-axis="${exam === "A" ? majors.indexOf(String(c.major)) : i}">${major}<td class="name">${FE.view.isPhone() ? parts(FE.nameParts(c.name)) : c.name}</td>
         ${now ? `<td class="num">${cell(mine.filter((x) => x.correct).length, mine.length)}</td>` : ""}
         <td class="num">${cell(c.correct, c.n)}</td>
         <td class="num">${c.score === null ? "" : c.score}</td>
