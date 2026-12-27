@@ -281,6 +281,7 @@
   }
 
   function showHome() {
+    const from = FE.leave(app); // 受験日の画面から来たときは、チップがそこから跳んでくる
     session = null;
     const now = Date.now();
     shownAt = now;
@@ -431,6 +432,7 @@
       return `<p class="tip-name">${c.name}</p>${score}<p class="tip-rest">残り ${c.total - c.solved}問${reviews ? `・復習 ${reviews}問` : ""}</p>`;
     };
     FE.shine(app, solvedCount, tipHtml);
+    FE.arrive(from);
   }
 
   // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に座らせる）に置く

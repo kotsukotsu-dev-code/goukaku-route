@@ -47,22 +47,6 @@ window.FE = window.FE || {};
     }).join("") + `<circle class="hub" cx="${CX}" cy="${CY}" r="50"/>`;
   }
 
-  // 配線を1本ずつのばす。動きを減らす設定のPCでは、最初から描き終えた形で出す
-  function drawTraces(app) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    app.querySelectorAll(".traces g").forEach((g, i) => {
-      const delay = 200 + i * 90;
-      const path = g.querySelector("path");
-      const length = path.getTotalLength();
-      path.animate(
-        [{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }],
-        { duration: 500, delay, fill: "backwards", easing: "ease-out" });
-      for (const end of g.querySelectorAll("circle, text")) {
-        end.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: delay + 400, fill: "backwards" });
-      }
-    });
-  }
-
   FE.showWelcome = function (app, onStart) {
     app.className = "welcome";
     app.innerHTML = `
@@ -70,12 +54,12 @@ window.FE = window.FE || {};
         <svg class="traces" viewBox="${FE.view.isPhone() ? "0 0 360 260" : "0 0 1200 340"}" aria-hidden="true">${FE.view.isPhone() ? phoneTraces() : traces()}</svg>
         ${FE.chipSvg("hello")}
       </div>
-      <h1>ようこそ</h1>
+      <h1 aria-label="ようこそ">${[..."ようこそ"].map((c) => `<span aria-hidden="true">${c}</span>`).join("")}</h1>
       <p><span class="part">基本情報技術者試験の「合格ルート」へ。</span><span class="part">分野を順番につないで、合格を目指しましょう。</span></p>
       <button type="button" class="primary">はじめる <kbd>Enter</kbd></button>`;
     app.querySelector("button").addEventListener("click", onStart);
-    drawTraces(app);
     app.querySelector("button").focus({ preventScroll: true });
+    FE.shineWelcome(app);
   };
 
   // ---------- 受験日のカレンダー ----------
@@ -93,6 +77,7 @@ window.FE = window.FE || {};
       ? "前の受験日が過ぎました。おつかれさまでした！ 次の受験日があれば、カレンダーから選んでください。"
       : "受験日はいつですか？ カレンダーから選んでください。あとから変えられます。";
 
+    const from = FE.leave(app);
     app.className = "welcome pick-date";
     app.innerHTML = `
       <h1>受験日を選ぶ</h1>
@@ -125,20 +110,32 @@ window.FE = window.FE || {};
       $(".days").innerHTML = Array.from({ length: last }, (_, i) => {
         const d = addDays(month, i);
         const isChosen = chosen !== null && +d === +chosen;
+        const names = [+d === +today && "today", chosen !== null && d >= today && d < chosen && "way"].filter(Boolean); // way は、今日から受験日までの配線
         return `<button type="button" data-day="${toText(d)}" aria-label="${FE.formatDate(d)}" aria-pressed="${isChosen}"
-          ${d < today ? "disabled" : ""}${+d === +today ? ' class="today"' : ""}
+          ${d < today ? "disabled" : ""}${names.length ? ` class="${names.join(" ")}"` : ""}
           ${i === 0 ? `style="grid-column-start:${d.getDay() + 1}"` : ""}>${i + 1}</button>`;
       }).join("");
       $("[data-act=decide]").disabled = chosen === null;
     }
 
-    function choose(d) {
-      chosen = d;
-      month = new Date(d.getFullYear(), d.getMonth(), 1);
+    function move(to) {
+      const side = Math.sign(to - month);
+      month = to;
       draw();
+      FE.turnMonth($(".days"), side);
+    }
+
+    function choose(d) {
+      const before = chosen;
+      chosen = d;
+      move(new Date(d.getFullYear(), d.getMonth(), 1));
+      if (before === null) {
+        $(".guide .chip-button").innerHTML = FE.chipSvg("happy"); // 日が決まると、チップが喜ぶ
+      }
+      FE.lightWay(app, before && toText(before));
       const left = FE.daysBetween(today, d);
       let text = `<strong>${FE.formatDate(d)}</strong><br>`;
-      text += left === 0 ? "今日が本番ですね。応援しています！" : `あと${left}日です。`;
+      text += left === 0 ? "今日が本番ですね。応援しています！" : `あと<b class="num days-left">${left}</b>日です。`;
       if (left > 0 && unsolved > 0) {
         const goals = goalsFor(left).map(({ exam, goal }) => `科目A ${goal}問`.replace("A", exam)).join("・");
         text += `今日の目標は${goals}です。毎日続けると、残りの${unsolved}問を${FE.goalEnd(left)}に解き終えられます。`;
@@ -152,8 +149,7 @@ window.FE = window.FE || {};
 
     for (const b of app.querySelectorAll("[data-move]")) {
       b.addEventListener("click", () => {
-        month = new Date(month.getFullYear(), month.getMonth() + Number(b.dataset.move), 1);
-        draw();
+        move(new Date(month.getFullYear(), month.getMonth() + Number(b.dataset.move), 1));
       });
     }
     $(".days").addEventListener("click", (e) => {
@@ -172,7 +168,10 @@ window.FE = window.FE || {};
       choose(to);
       $(`[data-day="${toText(to)}"]`).focus();
     });
-    $("[data-act=decide]").addEventListener("click", () => onPick(toText(chosen)));
+    $("[data-act=decide]").addEventListener("click", () => {
+      $("[aria-pressed=true]")?.classList.add("decided"); // この日が、トップ画面の「受験日まで」へ飛んでいく
+      onPick(toText(chosen));
+    });
     $("[data-act=undecided]").addEventListener("click", () => onPick("undecided"));
     if (onCancel) $("[data-act=cancel]").addEventListener("click", onCancel);
 
@@ -180,5 +179,6 @@ window.FE = window.FE || {};
     if (chosen) choose(chosen);
     ($("[aria-pressed=true]") || $(".days button:enabled")).focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    FE.shinePicker(app, from);
   };
 })(window.FE);

@@ -67,8 +67,8 @@ window.FE = window.FE || {};
           : `<path class="mouth" d="M46.4 67.8Q49.8 71.6 53 68Q56.2 71.6 59.6 67.8"/>`}
         ${art("face")}${art("head")}
       </g>
-      ${isWaving ? `<path class="arm" d="${ARM}"/><circle class="mitten" cx="11.6" cy="68.4" r="9.4"/>
-      <g class="bean"><ellipse cx="11.6" cy="71.4" rx="3.9" ry="3"/><circle cx="6.4" cy="66.8" r="1.7"/><circle cx="11.6" cy="64.2" r="1.7"/><circle cx="16.8" cy="66.8" r="1.7"/></g>` : ""}
+      ${isWaving ? `<g class="wave"><path class="arm" d="${ARM}"/><circle class="mitten" cx="11.6" cy="68.4" r="9.4"/>
+      <g class="bean"><ellipse cx="11.6" cy="71.4" rx="3.9" ry="3"/><circle cx="6.4" cy="66.8" r="1.7"/><circle cx="11.6" cy="64.2" r="1.7"/><circle cx="16.8" cy="66.8" r="1.7"/></g></g>` : ""}
     </svg>`;
   };
 

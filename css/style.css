@@ -305,8 +305,9 @@ label.cell:hover .pad { background: var(--soft); }
 label.cell:hover .pad { box-shadow: 0 0 0 6px rgb(15 157 99 / 0.16); }
 .eye { transform-box: fill-box; transform-origin: center; }
 .gaze { transition: transform 0.12s ease-out; }
-.start .primary { position: relative; overflow: hidden; }
-.start .primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.34) 50%, transparent 65%); translate: -120% 0; pointer-events: none; }
+.wave { transform-box: view-box; transform-origin: 37px 99px; }
+:is(.start, .welcome) .primary { position: relative; overflow: hidden; }
+:is(.start, .welcome) .primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.34) 50%, transparent 65%); translate: -120% 0; pointer-events: none; }
 .piece .chip { display: block; transform-origin: 50% 95%; }
 /* チップのうとうと（.nap）と、押したときに飛び散る端子 */
 .chip-button { position: relative; }
@@ -459,11 +460,17 @@ html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき�
 
 .welcome { width: 100%; max-width: 1280px; margin: auto; padding: 24px; text-align: center; }
 .hero { position: relative; }
-.hero .chip { position: absolute; left: 50%; top: 49%; width: 14%; transform: translate(-50%, -50%); }
+.hero .chip { position: absolute; left: 50%; top: 49%; width: 14%; transform: translate(-50%, -50%); transform-origin: 50% 95%; }
 .traces { display: block; width: 100%; }
 .traces path { fill: none; stroke: var(--lit); stroke-width: 4; }
 .traces circle { fill: var(--page); stroke: var(--lit); stroke-width: 4; }
 .traces .hub { fill: var(--panel); }
+.traces circle { transform-box: fill-box; transform-origin: center; }
+.traces .ripple { fill: none; }
+.traces .spark { stroke: #5fe0a8; stroke-linecap: round; }
+.welcome h1 span { display: inline-block; }
+/* マウスのまわりの点（トップ画面の盤面と同じ見せ方） */
+.welcome::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle, var(--lit) 1.6px, transparent 1.9px) 0 0 / 22px 22px; -webkit-mask: radial-gradient(circle 190px at var(--mx, -400px) var(--my, -400px), #000, transparent); mask: radial-gradient(circle 190px at var(--mx, -400px) var(--my, -400px), #000, transparent); opacity: 0.5; pointer-events: none; }
 .traces text { fill: var(--ink); font-size: 21px; font-weight: 600; }
 .welcome h1 { font-size: 52px; font-weight: 800; letter-spacing: 0.06em; }
 .welcome > p { margin: 4px 0 24px; font-size: 18px; }
@@ -481,8 +488,36 @@ html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき�
 .days button { padding: 0; border-color: transparent; }
 .days .today { border-color: #8d99a3; }
 .days [aria-pressed="true"] { background: var(--go); color: #fff; font-weight: bold; }
+/* 今日から受験日までの配線。今日の日に始めの端子が付く */
+.days button { position: relative; }
+.days .way::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: 1px; height: 3px; background: var(--lit); transform-origin: left; }
+.days .today.way::after { left: 50%; }
+.days .way:has(+ [aria-pressed="true"])::after { right: -12px; } /* 角の丸みの下まで入れて、すき間を作らない */
+.days .today.way::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: -2px; width: 9px; height: 9px; margin-left: -5px; border: 2.5px solid var(--lit); border-radius: 50%; background: var(--panel); }
+.days-left { display: inline-block; margin: 0 3px; color: var(--go); font-size: 22px; font-weight: 600; line-height: 1; }
+.trail, .day-card { position: fixed; z-index: 4; pointer-events: none; }
+.trail { width: 11px; height: 11px; margin: -6px; border: 2.5px solid var(--lit); border-radius: 50%; background: var(--panel); }
+.day-card { z-index: 6; display: grid; place-items: center; width: 44px; height: 40px; margin: -20px -22px; border-radius: 10px; background: var(--go); color: #fff; font-size: 18px; font-style: normal; font-weight: 600; }
 .pick-date .actions { justify-content: center; margin: 24px 0 0; }
 .pick-date .actions button { min-height: 50px; padding: 6px 28px; }
+.pick-date .actions .primary:disabled { background: var(--soft); border-color: transparent; color: var(--sub); opacity: 1; }
+/* 大きい画面（表示を縮小しているときも） */
+@media (min-width: 2100px) and (min-height: 900px) {
+  .welcome { max-width: 1600px; }
+  .welcome h1 { font-size: 66px; }
+  .welcome > p { margin: 6px 0 32px; font-size: 23px; }
+  .welcome > .primary { min-height: 62px; padding: 6px 72px; font-size: 22px; }
+  .pick-date h1 { margin-bottom: 32px; font-size: 38px; }
+  .picker { grid-template-columns: 500px 600px; gap: 40px; }
+  .pick-date .chip-button { width: 144px; }
+  .pick-date .bubble { padding: 16px 22px; font-size: 19px; }
+  .days-left { font-size: 28px; }
+  .pick-date .calendar h2 { font-size: 25px; }
+  .pick-date .week { font-size: 17px; }
+  .days { grid-template-rows: repeat(6, 56px); font-size: 20px; }
+  .pick-date .actions { margin-top: 30px; }
+  .pick-date .actions button { min-height: 60px; padding: 6px 36px; font-size: 20px; }
+}
 
 .result { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 28px; align-items: center; margin: 12px 0; }
 .result .stats { flex-direction: column; gap: 4px; }
