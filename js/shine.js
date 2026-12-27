@@ -1,4 +1,5 @@
-// トップ画面の動き。配線に電流を流し、マウスに合わせて盤面を光らせ、チップをまばたきさせる。
+// 画面の動き。トップ画面では、配線に電流を流し、マウスに合わせて盤面を光らせ、チップを動かす。
+// 成績の画面では、グラフを中心から広げる。問題を解く画面では、何も動かさない。
 // 文字や位置は変えない（マスの位置を測る drawWires・movePiece に影響しないよう、マス自体は拡大しない）。
 window.FE = window.FE || {};
 (function (FE) {
@@ -6,7 +7,6 @@ window.FE = window.FE || {};
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const canHover = matchMedia("(hover: hover) and (pointer: fine)");
-  const GLOW = "rgb(15 157 99 / 0.45)";
   const SPARK = 34; // 流れる光の長さ
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -28,8 +28,11 @@ window.FE = window.FE || {};
     return { d, length, stops };
   }
 
-  const ring = (pad, delay) => pad.animate(
-    [{ boxShadow: `0 0 0 0 ${GLOW}` }, { boxShadow: "0 0 0 11px rgb(15 157 99 / 0)" }], { duration: 700, delay, easing: "ease-out" });
+  // マスのまわりに広がる光。苦手な分野は赤くする
+  function ring(pad, delay) {
+    const color = pad.closest(".cell.weak") ? "192 39 26" : "15 157 99";
+    return pad.animate([{ boxShadow: `0 0 0 0 rgb(${color} / 0.45)` }, { boxShadow: `0 0 0 11px rgb(${color} / 0)` }], { duration: 700, delay, easing: "ease-out" });
+  }
 
   function flow(box, speed) {
     const { d, length, stops } = routeOf(box);
@@ -217,11 +220,156 @@ window.FE = window.FE || {};
     if (app && app.className === "home") drawScenery();
   });
 
-  // トップ画面を描いたあとに呼ぶ。solved は解いた問題の数
-  FE.shine = async function (home, solved) {
+  // コマが、前の場所（from は transform の値）から今の場所へ、弧を描いて跳ぶ
+  FE.hop = function (piece, from) {
+    const to = piece.style.transform;
+    if (calm.matches || !from || from === to) return;
+    const read = (text) => text.match(/-?[\d.]+/g).map(Number);
+    const [x0, y0] = read(from);
+    const [x1, y1] = read(to);
+    const far = Math.hypot(x1 - x0, y1 - y0);
+    const high = Math.min(70, 18 + far * 0.16);
+    const duration = Math.min(560, 260 + far * 0.4);
+    const STEPS = 12;
+    const frames = Array.from({ length: STEPS + 1 }, (_, i) => {
+      const t = i / STEPS;
+      return { transform: `translate(${x0 + (x1 - x0) * t}px, ${y0 + (y1 - y0) * t - high * 4 * t * (1 - t)}px)` };
+    });
+    for (const old of piece.getAnimations()) old.cancel();
+    piece.animate(frames, { duration, easing: "cubic-bezier(0.35, 0.1, 0.5, 1)" });
+    // 着地したときに少しつぶれ、マスが光る
+    piece.firstElementChild.animate([{ transform: "scale(1)" }, { transform: "scale(1.1, 0.86)" }, { transform: "scale(0.97, 1.05)" }, { transform: "scale(1)" }], { duration: 260, delay: duration - 30 });
+    const pad = app.querySelector(".cell:has(:checked) .pad");
+    if (pad) ring(pad, duration - 40);
+  };
+
+  // チップを押したとき、ぴょんと跳ねて、まわりに端子が飛び散る
+  FE.pop = function (button) {
+    if (calm.matches) return;
+    button.querySelector(".chip").animate([{ transform: "none" }, { transform: "translateY(3px) scale(1.06, 0.92)", offset: 0.18 }, { transform: "translateY(-13px) scale(0.97, 1.04)", offset: 0.5 }, { transform: "translateY(0) scale(1.05, 0.94)", offset: 0.82 }, { transform: "none" }], { duration: 480, easing: "ease-out" });
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement("i");
+      dot.className = "burst";
+      button.append(dot);
+      const angle = (Math.PI * 2 * i) / 8 + 0.3;
+      const r = button.clientWidth * (i % 2 ? 0.62 : 0.5);
+      dot.animate([{ transform: "scale(0)", opacity: 1 }, { transform: `translate(${Math.cos(angle) * r}px, ${Math.sin(angle) * r}px) scale(1)`, opacity: 1, offset: 0.6 }, { transform: `translate(${Math.cos(angle) * r * 1.12}px, ${Math.sin(angle) * r * 1.12}px) scale(0.2)`, opacity: 0 }],
+        { duration: 620, delay: 90, fill: "both", easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }).finished.catch(() => {}).then(() => dot.remove());
+    }
+  };
+
+  // しばらく何もしないと、チップがうとうとする。マウスやキーを動かすと起きる
+  const NAP = 45000;
+  let napTimer = 0;
+  function stayAwake() {
+    if (!app) return;
+    clearTimeout(napTimer);
+    app.querySelector(".chip-button.nap")?.classList.remove("nap");
+    if (app.className !== "home" || calm.matches) return;
+    napTimer = setTimeout(() => {
+      if (app.className === "home") app.querySelector(".hello .chip-button")?.classList.add("nap");
+    }, NAP);
+  }
+  for (const type of ["pointermove", "pointerdown", "keydown", "scroll"]) window.addEventListener(type, stayAwake, { passive: true });
+
+  // ---------- マスのくわしい成績（PC版で、マウスを重ねたとき） ----------
+
+  function bindTips(tipHtml) {
+    if (!canHover.matches || FE.view.isPhone()) return;
+    const board = app.querySelector(".board");
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    tip.setAttribute("aria-hidden", "true"); // 同じ内容は「成績を見る」の表にある
+    board.append(tip);
+    let timer = 0;
+    const show = (cell) => {
+      const [exam, no] = cell.querySelector("input").value.split(":");
+      tip.innerHTML = tipHtml(exam, Number(no));
+      const b = board.getBoundingClientRect();
+      const pad = cell.querySelector(".pad").getBoundingClientRect();
+      const center = pad.left + pad.width / 2 - b.left;
+      const left = Math.max(8, Math.min(center - tip.offsetWidth / 2, b.width - tip.offsetWidth - 8));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${pad.top - b.top - tip.offsetHeight - 14}px`;
+      tip.style.setProperty("--tail", `${center - left}px`);
+      tip.classList.add("on");
+    };
+    const hide = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => tip.classList.remove("on"), 60);
+    };
+    for (const cell of board.querySelectorAll("label.cell")) {
+      cell.addEventListener("mouseenter", () => {
+        clearTimeout(timer);
+        timer = setTimeout(show, tip.classList.contains("on") ? 0 : 260, cell);
+      });
+      cell.addEventListener("mouseleave", hide);
+      cell.addEventListener("click", hide); // 跳んできたコマが札に隠れないように
+    }
+  }
+
+  // ---------- 成績と結果の画面 ----------
+
+  const SPREAD = "cubic-bezier(0.2, 0.9, 0.25, 1)";
+
+  // レーダーチャートの面が中心から広がり、点が順に出る
+  function drawRadar(svg) {
+    const spoke = svg.querySelector("line.grid");
+    const origin = `${spoke.getAttribute("x1")}px ${spoke.getAttribute("y1")}px`;
+    const runs = [...svg.querySelectorAll(".area")].map((area) => {
+      area.style.transformOrigin = origin;
+      return area.animate([{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 750, delay: 80, fill: "backwards", easing: SPREAD });
+    });
+    svg.querySelectorAll(".dot").forEach((dot, i) => runs.push(dot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 480 + i * 45, fill: "backwards" })));
+    whenSeen(svg, runs);
+  }
+
+  // 得点の棒が左からのびる
+  function drawBar(box) {
+    const bar = box.querySelector("i");
+    if (!bar) return;
+    bar.style.transformOrigin = "left";
+    whenSeen(box, [bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 800, delay: 120, fill: "backwards", easing: SPREAD })]);
+  }
+
+  // 画面の外にあるものは、見える所に来るまで待たせる
+  function whenSeen(box, runs) {
+    if (box.getBoundingClientRect().top < window.innerHeight) return;
+    for (const run of runs) run.pause();
+    const watcher = new IntersectionObserver((seen) => {
+      if (!seen.some((s) => s.isIntersecting)) return;
+      watcher.disconnect();
+      for (const run of runs) run.play();
+    }, { threshold: 0.25 });
+    watcher.observe(box);
+  }
+
+  // 画面が変わったら、うっすらと現れるようにする。問題を解く画面は、すぐに読めるようそのまま出す
+  const root = document.getElementById("app");
+  let shown = "";
+  new MutationObserver(() => {
+    const name = root.className;
+    const isNew = name !== shown;
+    const isFirst = shown === "";
+    shown = name;
+    if (calm.matches || /quiz/.test(name)) return;
+    if (isNew && !isFirst) root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+    if (/done|score-page/.test(name)) {
+      for (const el of root.querySelectorAll(":is(.radar, .meter, .gauge):not([data-drawn])")) {
+        el.dataset.drawn = "";
+        if (el.matches(".radar")) drawRadar(el);
+        else drawBar(el);
+      }
+    }
+  }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+  // トップ画面を描いたあとに呼ぶ。solved は解いた問題の数、tipHtml(科目, 分野) はマスに重ねて出す成績
+  FE.shine = async function (home, solved, tipHtml) {
     app = home;
     const mine = ++turn;
     drawScenery();
+    bindTips(tipHtml);
+    stayAwake();
     const isNew = solved !== lastSolved;
     lastSolved = solved;
     if (calm.matches) return;

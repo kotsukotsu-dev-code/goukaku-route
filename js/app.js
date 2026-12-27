@@ -371,7 +371,7 @@
       movePiece();
     };
     form.addEventListener("change", (e) => {
-      $(".piece").classList.add("glides"); // 選び直したときだけ動かす
+      const from = $(".piece").style.transform;
       if (e.target.name === "target") {
         const [exam, category] = e.target.value.split(":");
         setting.exam = exam;
@@ -385,6 +385,7 @@
         setting.isGoal = false;
       }
       refresh();
+      FE.hop($(".piece"), from); // 選び直したときだけ、コマが跳んでいく
     });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -397,6 +398,7 @@
         $(".hello .chip-button").innerHTML = FE.chipSvg(mood);
         $(".bubble p").innerHTML = FE.chipTrivia();
         $(".bubble .link").textContent = "もう1つ聞く";
+        FE.pop($(".hello .chip-button"));
       });
     }
     $("[data-act=score]").addEventListener("click", () => showScore(setting.exam));
@@ -419,7 +421,16 @@
     drawWires();
     refresh();
     $(".primary").focus({ preventScroll: true });
-    FE.shine(app, solvedCount);
+    // マスにマウスを重ねたときに出す、その分野のくわしい成績
+    const tipHtml = (exam, no) => {
+      const c = (exam === "A" ? a : b).categories.find((x) => x.no === no);
+      const reviews = poolFor(exam, "review", answers).filter((q) => q.category === no).length;
+      const score = c.score !== null
+        ? `<p class="tip-score"><b class="num">${c.score}</b>点<small>直近${c.n}問中 ${c.correct}問正解</small></p><div class="meter"><i style="width:${c.score / 10}%"></i><b></b></div>`
+        : `<p>${c.n === 0 ? "まだ解いていません" : `あと${c.left}問で得点が出ます`}</p>`;
+      return `<p class="tip-name">${c.name}</p>${score}<p class="tip-rest">残り ${c.total - c.solved}問${reviews ? `・復習 ${reviews}問` : ""}</p>`;
+    };
+    FE.shine(app, solvedCount, tipHtml);
   }
 
   // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に座らせる）に置く
