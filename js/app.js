@@ -692,12 +692,14 @@
 
     showNotice("");
     const totalBefore = FE.storage.totalMs(record);
-    session = { list, isGoal: rests.length > 0, index: 0, chosen: null, results: [], unsaved: [], start: Date.now(), paused: false };
+    session = { list, isGoal: rests.length > 0, index: 0, chosen: null, results: [], unsaved: [], start: Date.now(), paused: false, run: FE.runOf(record.answers), topRun: 0, last: FE.lastAnswers(record.answers) };
+    FE.readySound(); // 連続正解の音を、答えたらすぐ鳴らせるようにしておく
 
     app.className = "quiz";
     app.innerHTML = `
       <header class="bar">
         <p class="progress"></p>
+        ${FE.runHtml(session.run.now)}
         <p>今回 <span class="num" data-time="now"></span></p>
         <p>累計 <span class="num" data-time="total"></span></p>
         <button type="button" data-act="pause">${FE.uiIcon("pause")}一時停止 <kbd>P</kbd></button>
@@ -736,6 +738,7 @@
     if (session.paused) {
       session.timer.stop();
       FE.stopTalk();
+      FE.clearRun();
       saveTime();
     } else {
       session.timer.start();
@@ -762,6 +765,8 @@
 
   function showQuestion() {
     const q = session.list[session.index];
+    FE.clearRun();
+    FE.showRun(app, session.run.now);
     session.chosen = null;
     session.order = FE.shuffledOrder(q.choices.length);
     showProgress();
@@ -824,6 +829,18 @@
     if (isPhone) FE.view.showJudged(app, FE.isSplit(q) ? 0 : topOf() - from);
     $("[data-act=next]").addEventListener("click", next);
     focusMain();
+    countRun(correct, q.id);
+  }
+
+  // 連続正解を数えて、演出を出す
+  function countRun(correct, id) {
+    const { run, last } = session;
+    const before = run.now;
+    run.now = correct ? before + 1 : 0;
+    session.topRun = Math.max(session.topRun, run.now);
+    FE.readySound();
+    FE.playRun(app, { before, now: run.now, best: run.best, isRevenge: last.get(id)?.[2] === 0 });
+    run.best = Math.max(run.best, run.now);
   }
 
   function next() {
@@ -837,12 +854,12 @@
   function finish() {
     session.timer.stop();
     saveTime();
-    const { results, unsaved, isGoal } = session;
+    const { results, unsaved, isGoal, topRun } = session;
     const ms = session.timer.elapsed();
     session = null;
     if (results.length === 0) return showHome();
     syncNow();
-    const done = { exam: isGoal ? examOf(results[0]) : setting.exam, isGoal, name: isGoal ? "今日の目標" : targetName(), setting: { ...setting }, results, ms };
+    const done = { exam: isGoal ? examOf(results[0]) : setting.exam, isGoal, name: isGoal ? "今日の目標" : targetName(), setting: { ...setting }, results, ms, topRun };
     try {
       FE.storage.saveLast(JSON.stringify(done));
     } catch (e) {
@@ -874,7 +891,7 @@
 
   // exam は、下に出す「これまでの成績」の科目。「目標」では科目Aと科目Bが混ざるので、得点は科目ごとに出す
   function showDone(done) {
-    const { exam, isGoal, name, isPast, results, unsaved, ms, party } = done;
+    const { exam, isGoal, name, isPast, results, unsaved, ms, topRun, party } = done;
     const record = readRecord();
     const answers = record.answers.concat(unsaved);
     const stats = FE.stats(exam, answers);
@@ -900,6 +917,7 @@
         ["正解", `${correct}<small> / ${results.length}問</small>`],
         [isPast ? "学習時間" : "今回の学習時間", FE.formatTime(ms)],
         ["学習時間の累計", FE.formatTime(FE.storage.totalMs(record))],
+        ...(topRun === undefined ? [] : [["連続正解の最高", `${topRun}<small> 問</small>`]]), // この項目がない、前の版の結果もある
       ])}
       <nav class="actions">
         ${canGoOn ? `<button type="button" class="primary" data-act="again">${isGoal ? `目標の残り${left}問を続ける` : "同じ条件で続ける"} <kbd>Enter</kbd></button>` : isPhone ? home : ""}

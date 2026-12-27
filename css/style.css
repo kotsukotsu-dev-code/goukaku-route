@@ -838,7 +838,7 @@ html:not(.phone) .fields .num { line-height: 1; }
 .bar .progress { margin-right: auto; }
 .bar .num { display: inline-block; min-width: 4.6em; font-size: 22px; font-weight: 600; color: var(--ink); }
 /* 時計の見出しは控えめにして、数字と下の線をそろえる */
-html:not(.phone) .bar > p:not(.progress) { display: flex; align-items: baseline; gap: 8px; color: var(--sub); font-size: 14px; }
+html:not(.phone) .bar > p:not(.progress, .combo-now) { display: flex; align-items: baseline; gap: 8px; color: var(--sub); font-size: 14px; }
 html:not(.phone) .bar .num { line-height: 1; transform: translateY(1px); }
 html:not(.phone) .bar button + button { margin-left: -14px; }
 
@@ -1017,6 +1017,127 @@ html:not(.phone) .answer .judged .verdict { margin-right: auto; }
   html:not(.phone) .solo .question { font-size: 20px; }
   html:not(.phone) .solo .answer { font-size: 17px; }
 }
+
+/* ---------- 連続正解（js/combo.js） ---------- */
+
+/* 結果の数字が4つあるときは、2列にして枠の高さを変えない */
+.result .stats:has(> :nth-child(4)) { display: grid; grid-template-columns: auto auto; gap: 14px 28px; }
+
+/* 上の帯のカウント。続くほど、色がはっきりする */
+.bar .combo-now { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; padding: 4px 14px 4px 10px; border-radius: 99px; background: var(--tone); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.bar .progress:has(+ .combo-now) { margin-right: 0; }
+.bar .combo-now.off { visibility: hidden; }
+.bar .combo-now.near { animation: near 1.1s ease-in-out 3; } /* 次に正解すると、節目に届く */
+@keyframes near { 50% { box-shadow: 0 0 0 5px rgb(255 201 60 / 0.55); } }
+.bar .combo-now .il-icon { width: 16px; height: 16px; }
+.bar .combo-now .il-icon path { fill: currentcolor; stroke: none; }
+.bar .combo-now .num { min-width: 1.2em; color: inherit; text-align: center; }
+.bar .combo-now[data-level="2"] { background: var(--right-bg); color: var(--right); }
+.bar .combo-now[data-level="3"] { background: #0b7a4b; color: #fff; }
+.bar .combo-now[data-level="4"] { background: #ffc93c; color: var(--ink); }
+.bar .combo-now[data-level="5"] { background: var(--go); color: #fff; }
+.bar .combo-now[data-level="6"] { background: var(--main); color: #ffd766; }
+.bar .combo-now[data-level="7"] { background: linear-gradient(100deg, #1c2630, #7a2408); color: #ffd766; box-shadow: 0 0 0 2px #ffc93c; }
+.bar .combo-now[data-level="8"] { background: linear-gradient(100deg, #1c2630, #3a1c52, #7a2408); color: #fff; box-shadow: 0 0 0 2px #ffc93c; }
+
+/* 10問からは、帯そのものもうっすら色づく */
+.bar:has(> .combo-now:is([data-level="4"], [data-level="6"], [data-level="7"])) { background: linear-gradient(90deg, #fff3cf, transparent 60%), var(--panel); }
+.bar:has(> .combo-now[data-level="5"]) { background: linear-gradient(90deg, #ffe6dc, transparent 60%), var(--panel); }
+.bar:has(> .combo-now[data-level="8"]) { background: linear-gradient(90deg, #fff0c4, #ffe3dd 25%, #f1e2fb 50%, #e2effc 75%, transparent), var(--panel); }
+
+/* 上の帯の下のふち。次の節目までの配線で、正解するたびにのびる */
+.bar:has(.combo-line) { position: relative; z-index: 1; }
+/* 右を22px空ける。端の端子が大きくなったときに、横のスクロールバーが出ないようにする */
+.combo-line { --c: var(--lit); position: absolute; left: 0; right: 22px; bottom: -2px; height: 3px; pointer-events: none; transition: opacity 0.4s; }
+.combo-line.off { opacity: 0; transition-delay: 0.5s; }
+.combo-line::before { content: ""; position: absolute; inset: 0 -22px 0 0; background: var(--wire); }
+.combo-line b { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--reach) * 100%); min-width: 14px; background: var(--c); transition: width 0.45s ease-out; }
+.combo-line i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px; border: 3px solid var(--wire); border-radius: 50%; background: var(--panel); transition: background 0.2s 0.25s, border-color 0.2s 0.25s; }
+.combo-line i:last-child { width: 17px; height: 17px; margin: -8.5px; }
+.combo-line i.on { border-color: var(--c); background: var(--c); }
+.combo-line.near i:last-child { border-color: #ffc93c; animation: near 1.1s ease-in-out 3; }
+.combo-line[data-level="4"] { --c: #f0b21a; }
+.combo-line[data-level="5"] { --c: var(--go); }
+.combo-line:is([data-level="6"], [data-level="7"]) { --c: #f0a21a; }
+.combo-line:is([data-level="6"], [data-level="7"]) b { background: linear-gradient(90deg, #0f9d63, #ffc93c 40%, #e2492f); }
+.combo-line[data-level="8"] { --c: #8a4fd0; }
+.combo-line[data-level="8"] b { background: linear-gradient(90deg, #0f9d63, #2f7de1, #c04fd0, #e2492f, #ffc93c); }
+
+/* 答えた直後に重ねる札。下の操作のじゃまをしない */
+.combo { --pin: 13px; --edge: var(--lit); --count: var(--right); --size: 46px; --face: var(--panel); --shine: rgb(95 224 168 / 0.5); position: fixed; z-index: 4; padding: var(--pin) 0; pointer-events: none; } /* 飛び散る粒（z-index: 3）より手前 */
+/* 札は IC チップの形。上下の端子の並びは、js/combo.js の runSparks とそろえる */
+.combo-pins { position: absolute; left: 15%; right: 15%; top: 0; display: flex; justify-content: space-around; height: var(--pin); }
+.combo-pins + .combo-pins { top: auto; bottom: 0; rotate: 180deg; }
+.combo-pins i { width: 11px; background: var(--edge); border-radius: 4px 4px 0 0; transform-origin: bottom; }
+.combo-card { position: relative; display: flex; align-items: center; gap: 18px; padding: 10px 26px 14px; border-radius: 20px; background: linear-gradient(105deg, transparent 40%, var(--shine) 50%, transparent 60%) 0 0 / 250% 100% no-repeat, var(--face); box-shadow: 0 0 0 3px var(--edge), 0 14px 40px rgb(20 27 34 / 0.28); color: var(--ink); white-space: nowrap; }
+.combo .chip { flex: none; width: calc(var(--size) * 1.55); }
+.combo-count { font-size: 20px; font-weight: 700; line-height: 1.15; }
+.combo-count b { display: inline-block; margin-right: 6px; color: var(--count); font-size: var(--size); font-weight: 700; }
+.combo-roll { display: inline-block; clip-path: inset(0 -4px); }
+.combo-roll b { position: relative; }
+.combo:not(.goal) .combo-roll b::before { content: attr(data-from); position: absolute; right: 0; bottom: 100%; }
+.combo.goal .combo-roll { clip-path: none; }
+/* 節目の数字は、色が流れる */
+.combo:is(.level-4, .level-5, .level-6, .level-7, .level-8).goal .combo-count b { background: var(--ink-flow) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: flow 1.6s linear infinite; }
+@keyframes flow { to { background-position: -220% 0; } }
+.combo-word { margin-top: 2px; font-size: 16px; font-weight: 600; }
+.combo-wire { display: flex; align-items: center; height: 18px; margin-top: 8px; }
+.combo-wire i { position: relative; width: 14px; height: 14px; border: 3px solid var(--wire); border-radius: 50%; }
+.combo-wire i + i { margin-left: 14px; }
+.combo-wire i + i::before { content: ""; position: absolute; right: calc(100% + 3px); top: 50%; width: 14px; height: 3px; margin-top: -1.5px; background: var(--wire); }
+.combo-wire i:last-child { width: 18px; height: 18px; }
+.combo-wire i.on { border-color: var(--edge); background: var(--edge); }
+.combo-wire i.on::before { background: var(--edge); }
+.combo-tags { position: absolute; top: -14px; left: 14px; right: 14px; display: flex; gap: 8px; }
+.combo-tags span { padding: 2px 12px; border-radius: 99px; background: #ffc93c; box-shadow: 0 0 0 2px var(--panel); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.6; }
+.combo-tags span:not(.revenge) { margin-left: auto; }
+.combo-tags .revenge { background: #0b7a4b; color: #fff; }
+.combo-flip { flex: none; width: 50px; height: 50px; fill: none; stroke: var(--lit); stroke-width: 5; stroke-linecap: round; }
+.combo-flip path { stroke: var(--wrong); opacity: 0; transform-origin: center; }
+.combo-flip circle { stroke-dasharray: 100; }
+.combo.level-3 { --size: 56px; }
+.combo.level-4 { --shine: rgb(255 201 60 / 0.6); --edge: #ffc93c; --count: #a36800; --size: 64px; --ink-flow: linear-gradient(90deg, #a36800, #d79200 30%, #f3c03a 50%, #d79200 70%, #a36800); }
+.combo.level-5 { --shine: rgb(255 140 60 / 0.5); --edge: var(--go); --count: var(--go); --size: 70px; --ink-flow: linear-gradient(90deg, #b32f06, #e2492f 30%, #ff9d3c 50%, #e2492f 70%, #b32f06); }
+.combo:is(.level-6, .level-7, .level-8) { --edge: #ffc93c; --count: #ffd766; --wire: #51606d; --size: 78px; --ink-flow: linear-gradient(90deg, #ffc93c, #fff3c4 50%, #ffc93c); }
+.combo:is(.level-6, .level-7, .level-8) { --face: var(--main); --shine: rgb(255 240 190 / 0.35); }
+.combo:is(.level-6, .level-7, .level-8) .combo-card { color: #fff; }
+.combo.level-7 { --size: 88px; }
+.combo.level-7 { --face: linear-gradient(115deg, #1c2630 35%, #7a2408); }
+.combo.level-8 { --size: 92px; --ink-flow: linear-gradient(90deg, #ffc93c, #ff9d8a 25%, #d9a6ff 50%, #8fd0ff 75%, #ffc93c); }
+.combo.level-8 { --face: linear-gradient(115deg, #1c2630, #34204a) padding-box, linear-gradient(100deg, #ffc93c, #e2492f, #c04fd0, #2f7de1, #0f9d63) border-box; }
+.combo.level-8 .combo-card { border: 4px solid transparent; box-shadow: 0 14px 44px rgb(80 40 130 / 0.45); }
+.combo:is(.level-6, .level-7, .level-8) .chip :is(.fur, .body) { stroke: #fff; stroke-width: 2.5; paint-order: stroke; }
+.combo:not(.goal) { --size: 42px; }
+.combo.first .combo-count { color: var(--right); font-size: 26px; }
+.combo.over { --pin: 0px; --edge: var(--wire); --count: var(--ink); --size: 34px; }
+.combo.over .combo-count { font-size: 17px; }
+.combo.over .combo-word { font-size: 15px; font-weight: 400; }
+/* 答えを隠さずに置ける所がないときの、小さい札 */
+.combo.slim { --pin: 7px; --size: 26px; }
+.combo.slim.over { --pin: 0px; }
+.combo.slim .combo-card { gap: 10px; padding: 4px 16px 6px; border-radius: 14px; box-shadow: 0 0 0 2px var(--edge), 0 8px 24px rgb(20 27 34 / 0.28); }
+.combo.slim .chip { width: 46px; }
+.combo.slim .combo-flip { width: 34px; height: 34px; }
+.combo.slim .combo-count { font-size: 15px; }
+.combo.first.slim .combo-count { font-size: 17px; }
+.combo.slim .combo-word { margin: 0; font-size: 13px; }
+.combo.slim .combo-wire, .combo.slim .combo-tags + .combo-word { display: none; }
+.combo.slim .combo-tags { position: static; gap: 6px; }
+.combo.slim .combo-tags span { margin: 0; padding: 0 9px; box-shadow: none; font-size: 12px; }
+.combo-sky, .combo-frame, .combo-sparks { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.combo-frame path { fill: none; stroke: #ffc93c; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; filter: drop-shadow(0 0 7px rgb(255 201 60 / 0.9)); }
+.combo-frame[data-level="8"] path { stroke: url(#combo-rainbow); stroke-width: 8; }
+/* 正解の選択肢から札へ走る電流。奇数番目はうすい跡、偶数番目が光 */
+.combo-sparks { --c: var(--lit); }
+.combo-sparks:is([data-level="4"], [data-level="6"], [data-level="7"], [data-level="8"]) { --c: #f0a21a; }
+.combo-sparks[data-level="5"] { --c: var(--go); }
+.combo-sparks path { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.combo-sparks path:nth-child(even) { stroke-width: 5; stroke-dasharray: 30 200; stroke-dashoffset: 30; }
+@media (prefers-reduced-motion: reduce) {
+  .combo-count b, .combo-now.near, .combo-line.near i:last-child { animation: none !important; }
+  .combo-line, .combo-line * { transition: none !important; }
+}
+@media (min-width: 2100px) { html:not(.phone) .combo { zoom: 1.25; } }
 
 /* ---------- かみくだき解説 ---------- */
 

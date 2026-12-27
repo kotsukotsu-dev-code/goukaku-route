@@ -172,6 +172,7 @@ html.phone {
   .result { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; }
   .result > .chip { align-self: start; }
   .result .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .result .stats:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .result .stats dt { font-size: 12px; }
   .result .stats dd { font-size: 20px; }
   .result .stats small { font-size: 12px; }
@@ -279,8 +280,31 @@ html.phone {
   .bar .progress { flex: 1 1 0; min-width: 9em; word-break: keep-all; }
   .bar button { order: 1; min-height: 40px; padding: 4px 10px; font-size: 13px; }
   .bar .ui-icon { display: none; } /* 幅が足りないので、文字だけにする */
-  .bar > p:not(.progress) { order: 2; color: var(--sub); font-size: 12px; }
+  .bar > p:not(.progress, .combo-now) { order: 2; color: var(--sub); font-size: 12px; }
   .bar .num { min-width: 0; margin-right: 8px; font-size: 15px; color: var(--ink); }
+  .bar > .combo-now { order: 3; gap: 4px; margin: 0 0 0 auto; padding: 1px 10px 1px 7px; font-size: 12px; }
+  .bar .combo-now .num { margin: 0; color: inherit; }
+  .bar .combo-now .il-icon { width: 13px; height: 13px; }
+  .combo { --pin: 10px; --size: 40px; }
+  .combo-pins i { width: 9px; }
+  .combo.first .combo-count { font-size: 22px; }
+  .combo-card { gap: 12px; padding: 8px 18px 12px; }
+  .combo-count { font-size: 17px; }
+  .combo-word { font-size: 15px; }
+  .combo.level-3 { --size: 44px; }
+  .combo.level-4 { --size: 48px; }
+  .combo:is(.level-5, .level-6) { --size: 52px; }
+  .combo.level-7 { --size: 58px; }
+  .combo.level-8 { --size: 60px; }
+  .combo:not(.goal) { --size: 34px; }
+  .combo.over { --pin: 0px; }
+  .combo.combo.slim { --size: 24px; }
+  .combo.slim:not(.over) { --pin: 6px; }
+  .combo.first.slim .combo-count { font-size: 17px; }
+  .combo-wire i { width: 12px; height: 12px; }
+  .combo-wire i + i { margin-left: 10px; }
+  .combo-wire i + i::before { width: 10px; }
+  .combo-wire i:last-child { width: 16px; height: 16px; }
   /* 時計は、ボタンの下の段に置く */
   .bar::after { content: ""; order: 1; flex: 1 0 100%; }
   .mock .bar .left-time { font-size: 13px; }

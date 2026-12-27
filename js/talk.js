@@ -31,6 +31,7 @@ window.FE = window.FE || {};
   }
 
   function play(target, isFromStart) {
+    FE.hushRun(); // 連続正解の音と重ねない
     if (box !== target) {
       box = target;
       audio.src = `data/voice/${target.dataset.id}.mp3`;
