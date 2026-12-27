@@ -18,8 +18,8 @@ window.FE = window.FE || {};
   };
 
   // 開いた目は、せりふのある右側を見る
-  const openEye = (x) => `<ellipse class="iris" cx="${x}" cy="53" rx="9" ry="10"/><ellipse class="pupil" cx="${x + 0.6}" cy="52" rx="6.9" ry="8.2"/>
-        <g class="white"><circle cx="${x + 3.2}" cy="48.6" r="2.9"/><circle cx="${x - 1.8}" cy="56.4" r="1.3"/></g>`;
+  const openEye = (x) => `<g class="eye"><ellipse class="iris" cx="${x}" cy="53" rx="9" ry="10"/><g class="gaze"><ellipse class="pupil" cx="${x + 0.6}" cy="52" rx="6.9" ry="8.2"/>
+        <g class="white"><circle cx="${x + 3.2}" cy="48.6" r="2.9"/><circle cx="${x - 1.8}" cy="56.4" r="1.3"/></g></g></g>`;
   const shutEye = (x) => `<path class="shut" d="M${x - 7.6} 55.8Q${x} 45.4 ${x + 7.6} 55.8"/>`;
   // そろえた前足。先だけ白い靴下をはいている
   const frontPaw = (x) => `<path class="white" d="M${x - 7} 110.4C${x - 7} 106.6 ${x - 4} 104.6 ${x} 104.6S${x + 7} 106.6 ${x + 7} 110.4Q${x + 7} 114.5 ${x + 3} 114.5H${x - 3}Q${x - 7} 114.5 ${x - 7} 110.4Z"/><path class="toe" d="M${x - 2.2} 110.6v2.4M${x + 2.2} 110.6v2.4"/>`;

@@ -303,6 +303,7 @@
 
     app.className = "home";
     app.innerHTML = `
+      ${FE.view.isPhone() ? "" : `<svg class="scenery" aria-hidden="true"></svg>`}
       <header class="top">
         <h1 class="brand">
           ${FE.BRAND_MARK}
@@ -418,6 +419,7 @@
     drawWires();
     refresh();
     $(".primary").focus({ preventScroll: true });
+    FE.shine(app, solvedCount);
   }
 
   // チップのコマを、選んでいるマスの右上（「すべての分野」などは、3つのボタンの左。スマホ版は左があかないので、ボタンの上に座らせる）に置く
