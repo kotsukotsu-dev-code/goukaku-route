@@ -182,6 +182,11 @@ html:not(.phone) .sheet-card .lead { text-wrap: balance; }
 
 .home { max-width: 1480px; }
 .home .top { margin-bottom: 8px; }
+/* 紹介。名前の横の空いた所に置き、盤面の位置を下げない */
+.intro { flex: 1; min-width: 0; margin-left: 28px; padding-left: 28px; border-left: 1px solid #cfd6dc; font-size: 15px; line-height: 1.45; }
+.intro b { display: block; font-weight: 600; }
+.intro span:not(.num) { display: block; color: var(--sub); font-size: 14px; }
+.home .top h1 { flex: none; margin-right: 0; }
 /* 名前。配線が端子から端子へつながるマークと、軽めの文字を組み合わせる */
 .brand { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 500; line-height: 1.2; letter-spacing: 0.1em; }
 .brand svg { width: 44px; height: 44px; }
@@ -292,6 +297,8 @@ label.cell:hover .pad { background: var(--soft); }
   .brand { font-size: 30px; }
   .brand svg { width: 52px; height: 52px; }
   .brand small { font-size: 13px; }
+  .intro { font-size: 17px; }
+  .intro span:not(.num) { font-size: 15px; }
   .hello { margin: 14px 0 20px; }
   .hello .chip-button { width: 116px; }
   .hello .bubble { font-size: 17px; }
@@ -373,6 +380,15 @@ label.cell:hover .pad { background: var(--soft); }
 @media (min-width: 1200px) {
   html:not(.phone) .backup { grid-template-columns: 1fr auto; padding: 16px 24px; }
 }
+
+/* いちばん下の「このツールについて」。読みたい人だけが読む所なので、盤面より控えめにする */
+.site { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 48px; margin-top: 16px; padding: 18px 24px; font-size: 14px; line-height: 1.65; }
+.site h2 { margin-bottom: 4px; font-size: 16px; }
+.site ul { margin: 0; padding-left: 1.2em; }
+.site li::marker { color: var(--lit); }
+.site .part { display: inline-block; }
+.site p + p { margin-top: 4px; }
+.site .link { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
 
 /* ---------- ようこそ・受験日 ---------- */
 
@@ -1098,6 +1114,7 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
   .hello, .board, .report, .picker, .exams, .mock-top { grid-template-columns: minmax(0, 1fr); }
   .result { grid-template-columns: 90px minmax(0, 1fr); }
   .result .stats { grid-column: 1 / -1; flex-direction: row; }
+  .site { grid-template-columns: minmax(0, 1fr); }
   .hello { row-gap: 14px; }
   .hello .guide { grid-row: auto; }
   .hello .stats { justify-content: space-between; }

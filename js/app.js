@@ -308,6 +308,7 @@
           <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M9 35V25L21 13H35"/><circle cx="9" cy="35" r="5"/><circle cx="35" cy="13" r="6.5"/></svg>
           <span><small>基本情報技術者試験</small>合格ルート</span>
         </h1>
+        ${FE.introHtml()}
       </header>
       <section class="hello">
         <div class="guide">
@@ -352,6 +353,7 @@
       </form>
       ${syncHtml()}
       ${backupHtml(answers, now)}
+      ${FE.aboutHtml(now)}
 `;
 
     const form = $("form");
