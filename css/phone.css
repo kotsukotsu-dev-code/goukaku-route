@@ -50,7 +50,7 @@ html.phone {
 
   /* ---------- トップ画面 ---------- */
 
-  .home { padding-bottom: calc(190px + var(--bottom)); }
+  .home { padding-bottom: 0; }
   .top { flex-wrap: wrap; gap: 8px; }
   .home .top { margin-bottom: 12px; }
   .home .top h1 { flex: 1 1 100%; }
@@ -126,10 +126,24 @@ html.phone {
   .backup .acts { grid-template-columns: 1fr; gap: 10px; }
   .backup .acts b { font-size: 17px; }
 
-  .site { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .site section + section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .site h2 { font-size: 18px; }
-  .site .link { display: inline-block; padding: 8px 0; }
+  /* いちばん下の帯。見出しだけを並べ、押すと中身が開く。下は、固定した帯に隠れない分を空ける */
+  .foot { margin-top: 20px; padding: 18px 0 calc(172px + var(--bottom)); font-size: 14px; }
+  .foot-main { display: block; }
+  .foot-brand { margin-bottom: 12px; font-size: 17px; }
+  .foot details { border-top: 1px solid rgb(255 255 255 / 0.16); }
+  .foot summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; color: #fff; font-size: 15px; font-weight: 600; list-style: none; cursor: pointer; }
+  .foot summary::-webkit-details-marker { display: none; }
+  .foot summary::after { content: ""; width: 9px; height: 9px; margin: -4px 5px 0 0; border: solid #cbd4db; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .foot details[open] summary::after { margin-top: 5px; transform: rotate(225deg); }
+  .foot details:not([open]) ul { display: none; }
+  .foot ul { padding-bottom: 12px; }
+  .foot li + li { margin-top: 5px; }
+  .foot a { display: inline-block; padding: 7px 0; }
+  .foot-end { display: block; margin-top: 0; padding-top: 12px; font-size: 12px; }
+  .foot-end span { display: block; }
+  .foot-end span + span { margin-left: 0; }
+  .foot-end p + p { margin-top: 6px; }
+
 
   /* ---------- ようこそ・受験日 ---------- */
 
@@ -270,7 +284,7 @@ html.phone {
     .start, .judged, .drawer, .sheet .moves { padding-top: 5px; padding-bottom: calc(5px + var(--bottom)); }
     .start { grid-template-columns: auto 1fr auto; }
     .more { grid-column: 3; margin: 0; }
-    .home { padding-bottom: calc(110px + var(--bottom)); }
+    .foot { padding-bottom: calc(104px + var(--bottom)); }
     .judged .verdict { display: flex; align-items: baseline; gap: 12px; }
   }
 

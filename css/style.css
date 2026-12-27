@@ -293,7 +293,7 @@ label.cell:hover .pad { background: var(--soft); }
 
 /* 大きい画面では、盤面も大きくする */
 @media (min-width: 1600px) {
-  .home { max-width: 1680px; padding: 20px 24px 20px; }
+  .home { max-width: 1680px; padding: 20px 24px 0; }
   .brand { font-size: 30px; }
   .brand svg { width: 52px; height: 52px; }
   .brand small { font-size: 13px; }
@@ -381,14 +381,30 @@ label.cell:hover .pad { background: var(--soft); }
   html:not(.phone) .backup { grid-template-columns: 1fr auto; padding: 16px 24px; }
 }
 
-/* いちばん下の「このツールについて」。読みたい人だけが読む所なので、盤面より控えめにする */
-.site { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 48px; margin-top: 16px; padding: 18px 24px; font-size: 14px; line-height: 1.65; }
-.site h2 { margin-bottom: 4px; font-size: 16px; }
-.site ul { margin: 0; padding-left: 1.2em; }
-.site li::marker { color: var(--lit); }
-.site .part { display: inline-block; }
-.site p + p { margin-top: 4px; }
-.site .link { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+/* いちばん下の帯（フッター）。色だけを画面の左右の端まで広げ、中身は盤面と幅をそろえる。
+   中身が短い画面でも、sticky で画面のいちばん下に付く */
+.home { flex: 1 0 auto; padding-bottom: 0; }
+html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき間が残らないように */
+.foot { position: sticky; top: 100vh; margin-top: 28px; padding: 26px 0 16px; border-image: linear-gradient(var(--main) 0 0) fill 0 / 0 / 0 100vmax; color: #cbd4db; font-size: 13.5px; line-height: 1.6; }
+.foot-main { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 20px 32px; }
+.foot h2 { margin-bottom: 6px; color: #fff; font-size: 14px; font-weight: 600; }
+.foot ul { margin: 0; padding: 0; list-style: none; }
+.foot li + li { margin-top: 3px; }
+.foot a { color: inherit; text-decoration: none; }
+.foot a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.foot a::after { content: "↗"; margin-left: 4px; font-size: 12px; }
+.foot-brand { display: flex; align-items: flex-start; gap: 10px; color: #fff; font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: 0.08em; }
+.foot-brand small { display: block; margin-top: 4px; color: #cbd4db; font-size: 12px; font-weight: 400; letter-spacing: 0.02em; }
+.foot-brand svg { flex: none; width: 34px; height: 34px; fill: var(--main); stroke: #3cc48a; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.foot-brand path { fill: none; }
+.foot-brand circle:last-child { fill: #3cc48a; }
+.foot-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; margin-top: 22px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / 0.16); font-size: 12.5px; }
+.foot-end span + span { margin-left: 24px; }
+.foot :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-width: 1199px) {
+  .foot-main { grid-template-columns: repeat(3, auto); }
+  .foot-brand { grid-column: 1 / -1; }
+}
 
 /* ---------- ようこそ・受験日 ---------- */
 
@@ -1114,7 +1130,6 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
   .hello, .board, .report, .picker, .exams, .mock-top { grid-template-columns: minmax(0, 1fr); }
   .result { grid-template-columns: 90px minmax(0, 1fr); }
   .result .stats { grid-column: 1 / -1; flex-direction: row; }
-  .site { grid-template-columns: minmax(0, 1fr); }
   .hello { row-gap: 14px; }
   .hello .guide { grid-row: auto; }
   .hello .stats { justify-content: space-between; }
