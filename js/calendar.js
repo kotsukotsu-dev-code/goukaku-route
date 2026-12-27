@@ -95,7 +95,7 @@ window.FE = window.FE || {};
     app.className = "score-page calendar-page";
     app.innerHTML = `
       <header class="top">
-        <h1>カレンダー</h1>
+        <h1>${FE.icon("calendar")}カレンダー</h1>
         <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
       </header>
       ${journeyHtml(start, today, examDate)}
@@ -147,11 +147,11 @@ window.FE = window.FE || {};
       const ms = sum(record.sessions.filter((s) => inMonth(FE.dateText(new Date(s.start)))).map((s) => s.ms));
       $(".record h2").textContent = `${month.getMonth() + 1}月の記録`;
       $(".record dl").innerHTML = [
-        ["目標を達成", Object.keys(days).filter((text) => days[text] === "AB" && inMonth(text)).length, "日"],
-        ["学習した日", solved.length, "日"],
-        ["解いた問題", sum(solved), "問"],
-        ["学習時間", FE.formatTime(ms), ""],
-      ].map(([name, n, unit]) => `<div><dt>${name}</dt><dd class="num"><b>${n}</b><small>${unit}</small></dd></div>`).join("");
+        ["target", "目標を達成", Object.keys(days).filter((text) => days[text] === "AB" && inMonth(text)).length, "日"],
+        ["calendar", "学習した日", solved.length, "日"],
+        ["pen", "解いた問題", sum(solved), "問"],
+        ["clock", "学習時間", FE.formatTime(ms), ""],
+      ].map(([icon, name, n, unit]) => `<div><dt>${FE.icon(icon)}${name}</dt><dd class="num"><b>${n}</b><small>${unit}</small></dd></div>`).join("");
     }
 
     function move(to) {

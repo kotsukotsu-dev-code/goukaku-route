@@ -740,6 +740,7 @@ window.FE = window.FE || {};
     countUp(root.querySelector(".total strong"), 150);
     root.querySelectorAll(".fields tbody tr").forEach((tr, i) => tr.animate([{ offset: 0, opacity: 0, translate: "0 8px" }], { duration: 300, delay: 160 + i * 22, fill: "backwards", easing: SPREAD }));
     circle(mine);
+    blink(mine);
   };
 
   // グラフのふちを、ときどき電流がひと回りする
@@ -789,6 +790,7 @@ window.FE = window.FE || {};
     });
     root.querySelectorAll(".exams .size strong").forEach((n, i) => countUp(n, 150 + i * 60));
     tickOn(mine, dials);
+    blink(mine);
   };
 
   // そのあとも、ときどき針が回り、開始ボタンを光が横切る

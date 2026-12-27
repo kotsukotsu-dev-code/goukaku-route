@@ -345,8 +345,8 @@
           </fieldset>
           <button class="primary" type="submit">学習を始める <kbd>Enter</kbd></button>
           <div class="more">
-            <button type="button" data-act="mock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></svg>${savedMock ? "模試の続き" : "模試を受ける"}</button>
-            <button type="button" data-act="score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V5M17 16V9"/></svg>成績を見る</button>
+            <button type="button" data-act="mock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FE.ICONS.timer}"/></svg>${savedMock ? "模試の続き" : "模試を受ける"}</button>
+            <button type="button" data-act="score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FE.ICONS.bars}"/></svg>成績を見る</button>
             <button type="button" data-act="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FE.ICONS.calendar}"/></svg>カレンダー</button>
           </div>
         </div>
@@ -960,7 +960,7 @@
     app.className = "score-page";
     app.innerHTML = `
       <header class="top">
-        <h1>これまでの成績</h1>
+        <h1>${FE.icon("bars")}これまでの成績</h1>
         ${tabsHtml(exam)}
         ${weakButton(stats)}
         ${last ? `<button type="button" data-act="last">前回の結果</button>` : ""}

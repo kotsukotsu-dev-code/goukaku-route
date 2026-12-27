@@ -103,19 +103,23 @@ window.FE = window.FE || {};
       return `<table class="fields"><thead><tr><th>受けた日</th><th>科目</th><th>得点</th><th>正解</th><th>かかった時間</th><th>合格ライン（600点）</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
-    // 時計の絵。目盛りは1つが1問。中に1問あたりの時間の目安を書く
-    // 途中の模試（saved）では、解答ずみの数まで色を付け、目安は残り時間と残りの問題数から出す
+    // 時計の絵。中に1問あたりの時間の目安を書く。目盛りは、どちらの科目も60本にして、同じ形にそろえる
+    // 途中の模試（saved）では、解答ずみの割合だけ目盛りに色を付け、目安は残り時間と残りの問題数から出す
+    const TICKS = 60;
     function dialSvg(exam, saved = null) {
       const n = sizeOf(exam);
       const solved = saved ? saved.items.filter((x) => x.chosen !== null).length : n;
-      const ticks = Array.from({ length: n }, (_, i) =>
-        `<path class="tick${i < solved ? " on" : ""}" d="M60 4v${exam === "A" ? 9 : 8}" transform="rotate(${((i + 0.5) * 360) / n} 60 60)"/>`).join("");
+      const ticks = Array.from({ length: TICKS }, (_, i) =>
+        `<path class="tick${i < Math.round((solved * TICKS) / n) ? " on" : ""}" d="M60 4v9" transform="rotate(${((i + 0.5) * 360) / TICKS} 60 60)"/>`).join("");
       const seconds = saved && solved < n ? (limitOf(exam) - saved.ms) / 1000 / (n - solved) : limitOf(exam) / 1000 / n;
       const [time, unit] = seconds < 120 ? [Math.floor(seconds), "秒"] : [Math.floor(seconds / 60), "分"];
-      return `<svg class="dial dial-${exam}" viewBox="0 0 120 120" role="img" aria-label="1問にかけられる時間の目安は${time}${unit}">${ticks}
+      return `<svg class="dial" viewBox="0 0 120 120" role="img" aria-label="1問にかけられる時間の目安は${time}${unit}">${ticks}
           <text x="60" y="47">1問</text><text class="big" x="60" y="72">${time}<tspan class="unit" dx="2">${unit}</tspan></text><text x="60" y="89">が目安</text>
           <g class="hand"><path d="M32 23.6A46 46 0 0 1 60 14"/><circle cx="60" cy="14" r="4"/></g></svg>`;
     }
+
+    // 枠の下が空いているときだけ、チップが座る（空きが足りないときは css が隠す）
+    const perchHtml = (text) => `<div class="perch"><div>${text ? `<p>${text}</p>` : ""}${FE.chipSvg("cheer")}</div></div>`;
 
     function showTop() {
       showNotice("");
@@ -142,23 +146,25 @@ window.FE = window.FE || {};
       app.className = "mock-top";
       app.innerHTML = `
         <header class="top">
-          <h1>模試</h1>
+          <h1>${FE.icon("timer")}模試</h1>
           <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
         </header>
         ${start}
         <section class="panel">
           <h2>進め方</h2>
-          <ul>
-            <li>本番と同じ時間と問題数です。時間になると、自動で採点します。</li>
-            <li>正解と解説は、採点のあとにまとめて見られます。</li>
-            <li>「中断する」を押すと、残り時間も止まります。続きは、いつでも始められます。</li>
-            <li>まだ解いていない問題から先に出します。分野の配分は、IPAのサンプル問題と同じくらいです。</li>
+          <ul class="ways">
+            <li>${FE.icon("clock")}本番と同じ時間と問題数です。時間になると、自動で採点します。</li>
+            <li>${FE.icon("bulb")}正解と解説は、採点のあとにまとめて見られます。</li>
+            <li>${FE.icon("pause")}「中断する」を押すと、残り時間も止まります。続きは、いつでも始められます。</li>
+            <li>${FE.icon("list")}まだ解いていない問題から先に出します。分野の配分は、IPAのサンプル問題と同じくらいです。</li>
           </ul>
+          ${perchHtml("")}
         </section>
         <section class="panel past">
           <h2>これまでの模試</h2>
           ${pastHtml(readRecord().mocks || [])}
           <p class="note">本番は、科目Aと科目Bの両方で600点以上を取ると合格です。得点は正答率を1000点に換算した目安で、本番の採点とは違います。</p>
+          ${perchHtml((readRecord().mocks || []).length === 0 ? "準備ができたら、いつでもどうぞ！" : "")}
         </section>`;
       $("[data-act=home]").addEventListener("click", goHome);
       if (saved) {

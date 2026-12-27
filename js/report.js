@@ -55,12 +55,12 @@ window.FE = window.FE || {};
     }).join("");
 
     return `<svg class="radar" viewBox="0 0 ${width} ${height}" role="img" aria-label="分野別の得点のレーダーチャート。数値は分野別の表と同じです">
-      ${[200, 400, 800, 1000].map((s) => ring(s, "grid")).join("")}${spokes}
+      ${ring(1000, "zone")}${ring(FE.PASS, "below")}${[200, 400, 800, 1000].map((s) => ring(s, "grid")).join("")}${spokes}
       ${known.length > 0 ? `<polygon class="area" points="${path(known.map((a) => point(a.i, a.score)))}"/>` : ""}
       ${ring(FE.PASS, "pass")}
       ${dots}${labels}
     </svg>
-    <p class="key"><span class="key-pass"></span><span class="part">合格ライン（600点）</span>　<span class="part">外側の線が1000点です</span>${isPhone ? '　<span class="part">分野の名前を押すと、下の表へ移ります</span>' : ""}</p>`;
+    <p class="key"><span class="key-pass"></span><span class="part">合格ライン（600点）</span>　<span class="part">うすい緑が合格の範囲、外側の線が1000点です</span>${isPhone ? '　<span class="part">分野の名前を押すと、下の表へ移ります</span>' : ""}</p>`;
   }
 
   // now: 今回の結果 [{ category, correct }]。成績だけを見るときは null
@@ -147,8 +147,11 @@ window.FE = window.FE || {};
     const verdict = total.n === 0 ? "まだ解いていません"
       : total.left > 0 ? `あと${total.left}問解くと、合格ラインに届いているかを判定します`
       : total.score >= FE.PASS ? "○ 合格ライン到達" : `合格ラインまで、あと${FE.PASS - total.score}点`;
+    // 結果の画面には、上にチップがいるので出さない
+    const chip = now ? "" : FE.chipSvg(total.left > 0 ? "normal" : total.score >= FE.PASS ? "happy" : "cheer");
     return `<div class="report report-${exam}">
       <section class="panel">
+        ${chip}
         <h2>科目${exam}のこれまでの成績</h2>
         <p class="total"><strong class="num">${total.n < ENOUGH ? "－" : total.score}</strong>点 <span>${verdict}</span></p>
         ${radar(stats.axes)}

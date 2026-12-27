@@ -40,7 +40,7 @@ window.FE = window.FE || {};
     app.className = "score-page prize-page";
     app.innerHTML = `
       <header class="top">
-        <h1>ごほうび</h1>
+        <h1>${FE.icon("gift")}ごほうび</h1>
         <button type="button" data-act="sound" aria-label="効果音">${soundName()}</button>
         <button type="button" data-act="home">${FE.uiIcon("home")}最初の画面へ</button>
       </header>
