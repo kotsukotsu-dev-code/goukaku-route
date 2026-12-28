@@ -1362,7 +1362,7 @@ html:not(.phone) .combo.goal:not(.slim):is(.level-6, .level-7, .level-8) .combo-
 /* アイコンを載せる丸い台。ふつうは青、注目は緑、だめな例は赤 */
 i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height: 50px; margin-bottom: 5px; background: #e2ebf4; border-radius: 50%; }
 .illust .il-badge .il-icon:not(path) { width: 29px; height: 29px; color: var(--blue); }
-.illust :is(.on, .ng) > .il-badge, .il-nest:is(.on, .ng) > div:first-child > .il-badge { background: var(--tone); }
+.illust :is(.on, .ng) > .il-badge, .il-nest:is(.on, .ng) > div:first-child > .il-badge { background: var(--mark); }
 .illust :is(.on, .ng) > .il-badge .il-icon:not(path), .il-nest:is(.on, .ng) > div:first-child > .il-badge .il-icon:not(path) { color: #fff; }
 .il-head { font-weight: bold; }
 .il-note { color: var(--sub); text-align: center; }
@@ -1371,12 +1371,12 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 /* 箱。注目は緑、だめな例は赤。色だけに頼らないよう、○×や太い枠も付ける */
 .il-box { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 12px 8px; background: #f5f7f9; border: 2px solid #dbe2e8; border-radius: 12px; text-align: center; }
 .il-box span, .il-num span { font-size: 0.93em; line-height: 1.45; }
-.illust .on { --tone: var(--right); --tint: var(--right-bg); }
-.illust .ng { --tone: var(--wrong); --tint: var(--wrong-bg); }
-.il-box.on, .il-box.ng, .il-layer.on, .il-layer.ng, .il-nest.on, .il-nest.ng { background: var(--tint); border-color: var(--tone); }
-.il-box:is(.on, .ng) :is(b, svg), .il-layer:is(.on, .ng) :is(b, svg), .il-nest:is(.on, .ng) > div:first-child :is(b, svg) { color: var(--tone); }
+.illust .on { --mark: var(--right); --tint: var(--right-bg); }
+.illust .ng { --mark: var(--wrong); --tint: var(--wrong-bg); }
+.il-box.on, .il-box.ng, .il-layer.on, .il-layer.ng, .il-nest.on, .il-nest.ng { background: var(--tint); border-color: var(--mark); }
+.il-box:is(.on, .ng) :is(b, svg), .il-layer:is(.on, .ng) :is(b, svg), .il-nest:is(.on, .ng) > div:first-child :is(b, svg) { color: var(--mark); }
 .illust .off { opacity: 0.5; }
-.il-mark { position: absolute; top: 4px; right: 8px; color: var(--tone); font: bold 17px/1 var(--sans); }
+.il-mark { position: absolute; top: 4px; right: 8px; color: var(--mark); font: bold 17px/1 var(--sans); }
 
 .il-flow { display: flex; align-items: center; justify-content: center; }
 .il-flow .il-box { flex: 1 1 0; max-width: 230px; align-self: stretch; }
@@ -1390,7 +1390,7 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 .il-arrow.left em { transform: scaleX(-1); }
 .il-arrow.both::before { left: 8px; }
 .il-arrow.both::after { left: 4px; height: 10px; border: 0; background: var(--ink); clip-path: polygon(0 50%, 8px 0, 8px 100%, 0 50%, 100% 50%, calc(100% - 8px) 0, calc(100% - 8px) 100%, 100% 50%); }
-.il-arrow.stop { --tone: var(--wrong); }
+.il-arrow.stop { --mark: var(--wrong); }
 .il-arrow.stop em { padding-bottom: 10px; color: var(--wrong); }
 .il-arrow.stop::before, .il-msg.stop::before { right: 4px; border-top-style: dashed; border-color: var(--wrong); }
 .il-arrow.stop::after, .il-msg.stop::after { left: auto; width: 16px; height: 16px; border: 0; background: linear-gradient(45deg, transparent 43%, var(--wrong) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--wrong) 43% 57%, transparent 57%); }
@@ -1405,13 +1405,13 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 .il-calc > i { font: bold 1.3em/1.9 var(--sans); }
 .il-num { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .il-num b { padding: 0 10px; background: var(--soft); border-radius: 8px; font: bold 1.35em/1.85 var(--digit); }
-.il-num.on b, .il-num.ng b { background: var(--tint); color: var(--tone); box-shadow: inset 0 0 0 2px var(--tone); }
+.il-num.on b, .il-num.ng b { background: var(--tint); color: var(--mark); box-shadow: inset 0 0 0 2px var(--mark); }
 .il-num span { max-width: 150px; margin-top: 3px; color: var(--sub); }
 
 .illust .il-table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 3px; }
 .il-table :is(th, td) { padding: 6px 8px; border: 0; border-radius: 6px; background: var(--soft); text-align: center; }
 .il-table th { background: none; color: var(--sub); font-weight: bold; }
-.il-table :is(.on, .ng) { background: var(--tint); color: var(--tone); font-weight: bold; box-shadow: inset 0 0 0 2px var(--tone); }
+.il-table :is(.on, .ng) { background: var(--tint); color: var(--mark); font-weight: bold; box-shadow: inset 0 0 0 2px var(--mark); }
 .il-table small { display: block; }
 .il-table svg { margin: 0 auto; }
 
@@ -1432,7 +1432,7 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 .il-side { color: var(--sub); font-size: 0.93em; }
 .il-row { display: grid; grid-template-columns: repeat(var(--n), minmax(30px, auto)); gap: 3px; }
 .il-row > div { min-width: 30px; min-height: 30px; padding: 4px 7px; background: var(--soft); border-radius: 5px; font-family: var(--digit); text-align: center; }
-.il-row > div:is(.on, .ng) { background: var(--tint); color: var(--tone); font-weight: bold; box-shadow: inset 0 0 0 2px var(--tone); }
+.il-row > div:is(.on, .ng) { background: var(--tint); color: var(--mark); font-weight: bold; box-shadow: inset 0 0 0 2px var(--mark); }
 .il-row > .gap { background: none; }
 .il-row small { display: block; font-family: var(--sans); }
 
@@ -1440,13 +1440,13 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 .il-bars > span { text-align: right; }
 .il-bars > div { display: flex; align-items: center; gap: 8px; }
 .il-bars i { flex: none; height: 22px; min-width: 2px; background: #aab5be; border-radius: 0 5px 5px 0; }
-.il-bars :is(.on, .ng) i { background: var(--tone); }
-.il-bars :is(.on, .ng) b { color: var(--tone); }
+.il-bars :is(.on, .ng) i { background: var(--mark); }
+.il-bars :is(.on, .ng) b { color: var(--mark); }
 
 .il-ratio { display: flex; gap: 3px; text-align: center; }
 .il-ratio > div { min-width: 0; }
 .il-ratio i { display: block; height: 26px; margin-bottom: 4px; background: #aab5be; border-radius: 5px; }
-.il-ratio :is(.on, .ng) i { background: var(--tone); }
+.il-ratio :is(.on, .ng) i { background: var(--mark); }
 .il-ratio b { display: block; font-family: var(--digit); font-size: 1.15em; }
 .il-ratio span { font-size: 0.93em; }
 
@@ -1458,11 +1458,11 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 
 .il-actors { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); text-align: center; }
 .il-actors > div { display: flex; flex-direction: column; align-items: center; }
-.il-actors .on { color: var(--tone); }
-.il-actors .ng { color: var(--tone); }
+.il-actors .on { color: var(--mark); }
+.il-actors .ng { color: var(--mark); }
 .il-lines { position: relative; padding: 4px 0 8px; }
 .il-lines > i { position: absolute; top: 0; bottom: 0; margin-left: -1px; border-left: 2px dotted #b4bfc7; }
-.il-msg { position: relative; margin-top: 6px; padding: 0 10px 7px; text-align: center; font-size: 0.93em; line-height: 1.4; color: var(--tone, var(--ink)); }
+.il-msg { position: relative; margin-top: 6px; padding: 0 10px 7px; text-align: center; font-size: 0.93em; line-height: 1.4; color: var(--mark, var(--ink)); }
 .il-msg span { background: var(--panel); }
 .il-msg::before { content: ""; position: absolute; left: 2px; right: 6px; bottom: 0; border-top: 2px solid currentColor; }
 .il-msg::after { content: ""; position: absolute; right: 2px; bottom: -4px; border: 5px solid transparent; border-left: 8px solid currentColor; border-right: 0; }
@@ -1472,14 +1472,14 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 .il-msg.left.stop::after { left: 12%; right: auto; }
 .il-msg.on, .il-msg.ng { font-weight: bold; }
 .il-self { position: relative; margin-top: 10px; text-align: center; font-size: 0.93em; line-height: 1.4; }
-.il-self span { display: inline-block; padding: 4px 10px; background: var(--tint, var(--soft)); color: var(--tone, var(--ink)); border-radius: 8px; }
-.il-self:is(.on, .ng) span { font-weight: bold; box-shadow: inset 0 0 0 2px var(--tone); }
+.il-self span { display: inline-block; padding: 4px 10px; background: var(--tint, var(--soft)); color: var(--mark, var(--ink)); border-radius: 8px; }
+.il-self:is(.on, .ng) span { font-weight: bold; box-shadow: inset 0 0 0 2px var(--mark); }
 
 .il-gantt { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; align-items: center; padding-right: 14px; }
 .il-gantt > span { text-align: right; }
 .il-gantt .lane { position: relative; height: 28px; background: rgb(28 38 48 / 0.04); border-radius: 4px; }
 .il-gantt .lane i { position: absolute; top: 2px; bottom: 2px; overflow: hidden; background: #c9d2d9; border: 1px solid var(--panel); border-radius: 5px; font: 0.9em/22px var(--sans); text-align: center; white-space: nowrap; }
-.il-gantt .lane :is(.on, .ng) { background: var(--tone); color: #fff; font-weight: bold; }
+.il-gantt .lane :is(.on, .ng) { background: var(--mark); color: #fff; font-weight: bold; }
 .il-gantt .axis { position: relative; height: 18px; }
 .il-gantt .axis b { position: absolute; transform: translateX(-50%); font: 12px/18px var(--digit); color: var(--sub); white-space: nowrap; }
 
@@ -1494,29 +1494,29 @@ i.il-badge { display: grid; flex: none; place-items: center; width: 50px; height
 .il-svg text.small { font-weight: 400; }
 .il-svg text.left { text-anchor: start; }
 .il-svg text.right { text-anchor: end; }
-.il-svg text:is(.on, .ng) { fill: var(--tone); }
+.il-svg text:is(.on, .ng) { fill: var(--mark); }
 .il-svg .name { font-size: 15px; }
 .il-node > :is(circle, rect, path) { fill: var(--soft); stroke: #8d9aa5; stroke-width: 1.5; }
 .il-node .il-icon { stroke-width: 1.6; }
-.il-node:is(.on, .ng) { color: var(--tone); }
-.il-node:is(.on, .ng) > :is(circle, rect, path) { fill: var(--tint); stroke: var(--tone); stroke-width: 2.5; }
-.il-node:is(.on, .ng) text { fill: var(--tone); }
+.il-node:is(.on, .ng) { color: var(--mark); }
+.il-node:is(.on, .ng) > :is(circle, rect, path) { fill: var(--tint); stroke: var(--mark); stroke-width: 2.5; }
+.il-node:is(.on, .ng) text { fill: var(--mark); }
 .il-node > .il-badge { fill: #e2ebf4; stroke: none; }
 .il-node > .il-badge + g { color: var(--blue); }
-.il-node:is(.on, .ng) > .il-badge { fill: var(--tone); stroke: none; }
+.il-node:is(.on, .ng) > .il-badge { fill: var(--mark); stroke: none; }
 .il-node:is(.on, .ng) > .il-badge + g { color: #fff; }
-.il-edge { fill: none; stroke: var(--tone, #5a6672); stroke-width: 1.8; }
+.il-edge { fill: none; stroke: var(--mark, #5a6672); stroke-width: 1.8; }
 .il-edge:is(.on, .ng) { stroke-width: 3; }
 .il-edge.dash, .il-line.dash { stroke-dasharray: 5 4; }
-.il-tip { fill: var(--tone, #5a6672); }
+.il-tip { fill: var(--mark, #5a6672); }
 .il-svg .il-label { font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 10px; stroke-linejoin: round; }
-.il-fill { fill: var(--tone); fill-opacity: 0.22; }
+.il-fill { fill: var(--mark); fill-opacity: 0.22; }
 .il-frame { fill: none; stroke: #c3ccd3; }
 .il-ring { fill: none; stroke: var(--ink); stroke-width: 1.8; }
 .il-axis { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .il-guide { stroke: #8d9aa5; stroke-dasharray: 3 4; }
-.il-line { fill: none; stroke: var(--tone, #5a6672); stroke-width: 2.5; stroke-linejoin: round; }
-.il-point { fill: var(--tone, #5a6672); }
+.il-line { fill: none; stroke: var(--mark, #5a6672); stroke-width: 2.5; stroke-linejoin: round; }
+.il-point { fill: var(--mark, #5a6672); }
 
 .paused {
   position: fixed;
