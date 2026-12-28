@@ -118,6 +118,25 @@ window.FE = window.FE || {};
           <g class="hand"><path d="M32 23.6A46 46 0 0 1 60 14"/><circle cx="60" cy="14" r="4"/></g></svg>`;
     }
 
+    // 出題の内訳。棒の長さは、その科目の全問題に占める割合（科目Aと科目Bで同じ目盛り。いちばん多い分野が、ほぼ右端まで届く）
+    function mixHtml(exam) {
+      const rows = new Map();
+      for (const [numbers, count] of FE.MOCK[exam].plan) {
+        const c = FE.CATEGORIES[exam].find((x) => x.no === numbers[0]);
+        const name = exam === "A" ? FE.MAJORS[c.major] : c.name;
+        rows.set(name, (rows.get(name) || 0) + count);
+      }
+      return `<div class="mix"><h3>出題の内訳</h3><ul>${[...rows].map(([name, count]) =>
+        `<li><span>${name}</span><i style="--share:${(count / sizeOf(exam)).toFixed(3)}"></i><b class="num">${count}</b>問</li>`).join("")}</ul></div>`;
+    }
+
+    // 途中の模試で、どこまで答えたか。正誤は採点まで見せないので、答えたか、★を付けたかだけを出す
+    function slotsHtml(items) {
+      const isFlagged = items.some((x) => x.flag);
+      return `<div class="slots"><h3>解答の状況<span><i class="on">✓</i>解答ずみ　<i>－</i>まだ${isFlagged ? "　★ 見直す" : ""}</span></h3>
+        <ul class="slots-${items.length}">${items.map((x, i) => `<li class="${x.chosen === null ? "" : "on"}">${i + 1}<b>${x.chosen === null ? "－" : "✓"}</b>${x.flag ? "<i>★</i>" : ""}</li>`).join("")}</ul></div>`;
+    }
+
     // 枠の下が空いているときだけ、チップが座る（空きが足りないときは css が隠す）
     const perchHtml = (text) => `<div class="perch"><div>${text ? `<p>${text}</p>` : ""}${FE.chipSvg("cheer")}</div></div>`;
 
@@ -134,12 +153,14 @@ window.FE = window.FE || {};
               <button type="button" class="primary" data-act="resume">続きから始める <kbd>Enter</kbd></button>
               <button type="button" data-act="grade">ここまでで採点する</button>
             </div>
+            ${slotsHtml(saved.items)}
           </section>`
         : `<div class="exams">${["A", "B"].map((exam) => `<section class="panel">
             ${dialSvg(exam)}
             <h2>科目${exam}</h2>
             <p class="size"><strong>${FE.MOCK[exam].minutes}</strong>分　<strong>${sizeOf(exam)}</strong>問</p>
             <p class="about">${about[exam]}</p>
+            ${mixHtml(exam)}
             <button type="button" class="primary" data-exam="${exam}">科目${exam}の模試を始める</button>
           </section>`).join("")}</div>`;
 
@@ -158,7 +179,6 @@ window.FE = window.FE || {};
             <li>${FE.icon("pause")}「中断する」を押すと、残り時間も止まります。続きは、いつでも始められます。</li>
             <li>${FE.icon("list")}まだ解いていない問題から先に出します。分野の配分は、IPAのサンプル問題と同じくらいです。</li>
           </ul>
-          ${perchHtml("")}
         </section>
         <section class="panel past">
           <h2>これまでの模試</h2>

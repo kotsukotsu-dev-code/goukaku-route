@@ -4,7 +4,7 @@
 (function (FE) {
   "use strict";
 
-  const COUNTS = [10, 20, 0]; // 0 は「全部」
+  const COUNTS = [10, 20, 50, 0]; // 0 は「全部」
 
   const app = document.getElementById("app");
   const notice = document.getElementById("notice");

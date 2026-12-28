@@ -133,15 +133,9 @@ window.FE = window.FE || {};
 
   // ---------- 画面の左右の配線（PC版で、横に空きがあるとき） ----------
 
-  function drawScenery() {
-    const svg = app.querySelector(".scenery");
-    if (!svg) return;
-    const board = app.querySelector(".board").getBoundingClientRect();
-    const width = document.documentElement.clientWidth;
-    const height = window.innerHeight;
-    const room = board.left - 30; // 盤面に近づけすぎない
-    svg.innerHTML = "";
-    if (room < 60) return;
+  // room は、左右それぞれの空き。ほかの画面の背景（js/backdrop.js）でも使う
+  FE.sceneryHtml = function (width, height, room) {
+    if (room < 60) return "";
     const STEPS = [0.62, 0.94, 0.44, 0.8, 0.55, 1, 0.7, 0.36];
     const lines = [];
     for (let y = 60, i = 0; y < height - 40; y += 74, i++) {
@@ -155,18 +149,26 @@ window.FE = window.FE || {};
         lines.push(`<g><path d="M${x(-4)} ${yy}H${x(bend)}L${x(bend + Math.abs(drop))} ${yy + drop}H${x(end - 5)}"/><circle cx="${x(end)}" cy="${yy + drop}" r="5"/></g>`);
       }
     }
-    svg.innerHTML = lines.join("");
+    return lines.join("");
+  };
+
+  function drawScenery() {
+    const svg = app.querySelector(".scenery");
+    if (!svg) return;
+    const board = app.querySelector(".board").getBoundingClientRect();
+    svg.innerHTML = FE.sceneryHtml(document.documentElement.clientWidth, window.innerHeight, board.left - 30); // 盤面に近づけすぎない
   }
 
-  function drawInScenery() {
-    app.querySelectorAll(".scenery g").forEach((g, i) => {
+  // 配線がのびて、先の端子が現れる
+  FE.drawIn = function (lines) {
+    lines.forEach((g, i) => {
       const path = g.querySelector("path");
       const length = path.getTotalLength();
       const delay = 200 + (i % 9) * 90;
       path.animate([{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], { duration: 800, delay, fill: "backwards", easing: "ease-out" });
       g.querySelector("circle").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: delay + 700, fill: "backwards" });
     });
-  }
+  };
 
   // 1本の配線に電流を通し、先の端子をともす。かかる時間を返す
   function pulse(g, pace) {
@@ -183,6 +185,7 @@ window.FE = window.FE || {};
     g.querySelector("text")?.animate([{}, { fill: lit, offset: 0.2 }, {}], { duration: 1600, delay: duration * 0.9 });
     return duration;
   }
+  FE.pulse = pulse;
 
   // どれか1本に、ときどき電流が通って端子がともる
   async function twinkle(mine) {
@@ -783,7 +786,9 @@ window.FE = window.FE || {};
     if (calm.matches) return;
     const dials = [...root.querySelectorAll(".dial")];
     appear(root.querySelectorAll(".exams .panel, .mock-top > .panel"), 0, 80);
-    root.querySelectorAll(".mock-top > .panel li, .past tr").forEach((el, i) => el.animate([{ offset: 0, opacity: 0, translate: "0 8px" }], { duration: 320, delay: 260 + i * 60, fill: "backwards", easing: SPREAD }));
+    root.querySelectorAll(".ways li, .past tr").forEach((el, i) => el.animate([{ offset: 0, opacity: 0, translate: "0 8px" }], { duration: 320, delay: 260 + Math.min(i, 9) * 60, fill: "backwards", easing: SPREAD }));
+    root.querySelectorAll(".mix i").forEach((el) => el.animate([{ offset: 0, backgroundSize: "0 100%" }], { duration: 700, delay: 260, fill: "backwards", easing: SPREAD }));
+    root.querySelectorAll(".slots li").forEach((el, i) => el.animate([{ offset: 0, opacity: 0 }], { duration: 240, delay: 200 + i * 9, fill: "backwards", easing: SPREAD }));
     dials.forEach((dial, i) => {
       sweep(dial, 250 + i * 160, true);
       dial.closest(".panel").addEventListener("mouseenter", () => canHover.matches && sweep(dial, 0, false));
@@ -820,7 +825,7 @@ window.FE = window.FE || {};
     if (calm.matches) return;
     blink(mine);
     if (isNew) {
-      drawInScenery();
+      FE.drawIn(app.querySelectorAll(".scenery g"));
       await powerOn();
       if (!isOn(mine)) return;
       sheen();

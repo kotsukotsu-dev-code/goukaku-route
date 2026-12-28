@@ -73,7 +73,7 @@ window.FE = window.FE || {};
         ? `<th class="major" scope="rowgroup" rowspan="${categories.filter((x) => x.major === c.major).length}">${FE.MAJORS[c.major]}</th>` : "";
       const mine = now ? now.filter((x) => x.category === c.no) : [];
       const cell = (correct, n) => (n === 0 ? "" : `${correct} / ${n}`);
-      return `<tr class="${c.judge}" data-axis="${exam === "A" ? majors.indexOf(String(c.major)) : i}">${major}<td class="name">${FE.view.isPhone() ? parts(FE.nameParts(c.name)) : c.name}</td>
+      return `<tr class="${c.judge}" data-axis="${exam === "A" ? majors.indexOf(String(c.major)) : i}">${major}<td class="name">${FE.view.isPhone() ? parts(FE.nameParts(c.name)) : c.name}${exam === "B" && !now && !FE.view.isPhone() ? `<small class="covers">${COVERS[c.no]}</small>${meterHtml(c.score || 0)}` : ""}</td>
         ${now ? `<td class="num">${cell(mine.filter((x) => x.correct).length, mine.length)}</td>` : ""}
         <td class="num">${cell(c.correct, c.n)}</td>
         <td class="num">${c.score === null ? "" : c.score}</td>
@@ -99,8 +99,8 @@ window.FE = window.FE || {};
             <p>${title}</p>
             <p class="points"><strong class="num">${score}</strong>点
               <span class="${passed ? "right" : "yet"}">${passed ? "○ 合格ライン到達" : `合格ラインまで、あと${FE.PASS - score}点`}</span></p>
-            <div class="meter" aria-hidden="true"><i style="width:${score / 10}%"></i><b></b></div>
-            <p class="scale" aria-hidden="true"><span>0</span><span>合格ライン 600</span><span>1000</span></p>
+            ${meterHtml(score)}
+            ${SCALE}
           </div>`;
   }
 
@@ -142,6 +142,18 @@ window.FE = window.FE || {};
     return { list: list.length > 0 ? list : results, name };
   };
 
+  // 科目Bの分野の中身（試験要綱の例から）。分野が5つだけなので、表の空いた所に書く。PC版の成績の画面だけ
+  const COVERS = {
+    1: "プログラムの読み取り、処理の流れ、誤りの見つけ方",
+    2: "変数、配列、条件による分岐、繰返し、関数",
+    3: "再帰、スタック、木構造、連結リスト、整列",
+    4: "数理・データサイエンス・AIなどを題材にした問題",
+    5: "マルウェア対策、バックアップ、ログの監視、アクセス管理",
+  };
+
+  const meterHtml = (score) => `<div class="meter" aria-hidden="true"><i style="width:${score / 10}%"></i><b></b></div>`;
+  const SCALE = `<p class="scale" aria-hidden="true"><span>0</span><span>合格ライン 600</span><span>1000</span></p>`;
+
   FE.reportHtml = function (exam, stats, now) {
     const { total } = stats;
     const verdict = total.n === 0 ? "まだ解いていません"
@@ -154,6 +166,7 @@ window.FE = window.FE || {};
         ${chip}
         <h2>科目${exam}のこれまでの成績</h2>
         <p class="total"><strong class="num">${total.n < ENOUGH ? "－" : total.score}</strong>点 <span>${verdict}</span></p>
+        ${now ? "" : `<div class="toline">${meterHtml(total.n < ENOUGH ? 0 : total.score)}${SCALE}</div>`}
         ${radar(stats.axes)}
         <p class="note">分野ごとに直近20問の正答率を1000点に換算した目安です。本番は問題ごとの配点がない別の採点方式なので、同じ点にはなりません。</p>
       </section>

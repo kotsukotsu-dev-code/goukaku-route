@@ -106,9 +106,8 @@ html.phone {
   .more { grid-template-columns: auto auto auto; }
   @media (max-width: 385px) { .more { gap: 6px; } .more button { gap: 4px; padding-inline: 4px; } }
   .more svg { width: 18px; height: 18px; }
-  .count label { display: grid; place-items: center; min-height: 38px; padding: 0 10px; font-size: 13px; }
+  .count label { display: grid; place-items: center; width: clamp(36px, 10vw, 46px); min-height: 38px; padding: 0; font-size: 13px; }
   @media (max-width: 385px) {
-    .count label { padding: 0 8px; }
     .start .target { font-size: 13px; }
   }
 
@@ -210,9 +209,6 @@ html.phone {
   .report .fields .judge { font-size: 12px; }
   .report .fields .judge small { display: block; margin: 0; font-size: 11px; }
   .note { font-size: 13px; }
-
-  /* 背景（js/backdrop.js）は、淡い色だけ。アドレスバーが縮むときに境目が見えないよう、下の端は地の色へ消す */
-  .backdrop::after { content: ""; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(rgb(236 243 242 / 0), #ecf3f2); }
 
   .exams { grid-template-columns: minmax(0, 1fr); }
   .exams .primary { width: 100%; }
