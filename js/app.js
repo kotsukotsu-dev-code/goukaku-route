@@ -909,7 +909,7 @@
     app.className = "done";
     app.innerHTML = `
       <header class="top">
-        <h1>${isPast ? "前回の結果" : isGoal && left === 0 ? "今日の目標を達成しました！" : "おつかれさまでした"}</h1>
+        <h1>${isPast ? "前回の結果" : isGoal && left === 0 ? "今日の目標を達成しました！" : "お疲れさまでした"}</h1>
         ${isPhone ? "" : home}
       </header>
       ${FE.partyHtml(party)}

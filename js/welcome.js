@@ -8,9 +8,12 @@ window.FE = window.FE || {};
 
   // ---------- ようこそ ----------
 
+  // 配線の先に書く、学べる内容。科目Aの9つの大分類に、科目Bの中心の「プログラミング」を足す（科目の名前は出さない）
+  const fields = () => [...Object.values(FE.MAJORS), "プログラミング"];
+
   // チップが座る大きな端子から、分野の名前へのびる配線。左に5本、右に5本
   function traces() {
-    const names = [...Object.values(FE.MAJORS), "科目B プログラム"];
+    const names = fields();
     return names.map((name, i) => {
       const isLeft = i < 5;
       const side = isLeft ? -1 : 1;
@@ -26,7 +29,7 @@ window.FE = window.FE || {};
 
   // スマホ版。端子の左右から5本ずつ出て、まっすぐ上下に分かれ、分野の名前へつながる
   function phoneTraces() {
-    const names = [...Object.values(FE.MAJORS), "科目B プログラム"];
+    const names = fields();
     const CX = 180;
     const CY = 130;
     return names.map((name, i) => {
@@ -55,11 +58,18 @@ window.FE = window.FE || {};
         ${FE.chipSvg("hello")}
       </div>
       <h1 aria-label="ようこそ">${[..."ようこそ"].map((c) => `<span aria-hidden="true">${c}</span>`).join("")}</h1>
-      <p><span class="part">基本情報技術者試験の「合格ルート」へ。</span><span class="part">分野を順番につないで、合格を目指しましょう。</span></p>
+      <p><span class="part">基本情報技術者試験の「合格ルート」へ。</span><span class="part">分野を順番につないで、合格を目指しましょう！</span></p>
       <button type="button" class="primary">はじめる <kbd>Enter</kbd></button>`;
-    app.querySelector("button").addEventListener("click", onStart);
-    app.querySelector("button").focus({ preventScroll: true });
-    FE.shineWelcome(app);
+    const button = app.querySelector("button");
+    button.addEventListener("click", onStart);
+    // オープニングを飛ばした Enter を押し続けても、そのまま次の画面へ進まないようにする
+    button.addEventListener("keydown", (e) => e.repeat && e.preventDefault());
+    const begin = (from) => {
+      button.focus({ preventScroll: true });
+      FE.shineWelcome(app, from);
+    };
+    if (FE.motion.calm.matches) begin();
+    else FE.playOpening(app, begin);
   };
 
   // ---------- 受験日のカレンダー ----------
@@ -74,8 +84,8 @@ window.FE = window.FE || {};
     const isThisMonth = () => month <= today;
 
     const first = isPast
-      ? "前の受験日が過ぎました。おつかれさまでした！ 次の受験日があれば、カレンダーから選んでください。"
-      : "受験日はいつですか？ カレンダーから選んでください。あとから変えられます。";
+      ? "前の受験日が過ぎました。本当に、お疲れさまでした！ 次の受験日があれば、カレンダーから選んでくださいね。"
+      : "受験日はいつですか？ ゴールの日を選んで、合格への道をつなぎましょう！ あとから変えられます。";
 
     const from = FE.leave(app);
     app.className = "welcome pick-date";
@@ -94,6 +104,7 @@ window.FE = window.FE || {};
           </header>
           <div class="week" aria-hidden="true">${[..."日月火水木金土"].map((w) => `<span>${w}</span>`).join("")}</div>
           <div class="days"></div>
+          <div class="way-key"></div>
         </section>
       </div>
       <div class="actions">
@@ -103,6 +114,29 @@ window.FE = window.FE || {};
       </div>`;
     const $ = (selector) => app.querySelector(selector);
 
+    // カレンダーの下に出す、今日から本番までの1本の道。月をまたいでも、全体が見えるようにする
+    function keyHtml() {
+      const day = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+      const leg = (name, text, post, end) => `<div class="leg ${name}"><p>${text}</p><i></i><small>${post}</small>${end ? `<small class="end">${end}</small>` : ""}</div>`;
+      if (chosen === null) return leg("dim", "日を選ぶと、合格への道がつながります", "今日", "本番");
+      const left = FE.daysBetween(today, chosen);
+      const span = FE.goalSpan(left);
+      const goal = `<b class="num">${day(chosen)}</b> 本番`;
+      if (left === 0) return leg("review", "いよいよ、今日が本番です！", "", goal);
+      const solve = (end) => leg("solve", `問題を解く <b class="num">${span}</b>日`, "今日", end);
+      return left === span ? solve(goal)
+        : solve("") + leg("review", `復習と模試 <b class="num">${left - span}</b>日`, `<b class="num">${day(addDays(today, span))}</b> ひと回り`, goal);
+    }
+
+    // 今日から受験日までの帯に付ける名前。週や月の端では、帯の角を丸める（way-l、way-r）
+    function wayNames(d, isLast) {
+      if (chosen === null || d < today || d > chosen) return [];
+      const isLeft = +d === +today || d.getDay() === 0 || d.getDate() === 1;
+      const isFinal = FE.daysBetween(today, d) >= FE.goalSpan(FE.daysBetween(today, chosen)); // ひと回りしたあとの、復習と模試の日
+      if (+d === +chosen) return isLeft ? [] : ["joined", isFinal && "final"];
+      return ["way", isFinal && "final", isLeft && "way-l", (d.getDay() === 6 || isLast) && "way-r"];
+    }
+
     function draw() {
       $("h2").textContent = `${month.getFullYear()}年${month.getMonth() + 1}月`;
       $("[data-move='-1']").disabled = isThisMonth();
@@ -110,11 +144,12 @@ window.FE = window.FE || {};
       $(".days").innerHTML = Array.from({ length: last }, (_, i) => {
         const d = addDays(month, i);
         const isChosen = chosen !== null && +d === +chosen;
-        const names = [+d === +today && "today", chosen !== null && d >= today && d < chosen && "way"].filter(Boolean); // way は、今日から受験日までの配線
+        const names = [+d === +today && "today", ...wayNames(d, i === last - 1)].filter(Boolean);
         return `<button type="button" data-day="${toText(d)}" aria-label="${FE.formatDate(d)}" aria-pressed="${isChosen}"
           ${d < today ? "disabled" : ""}${names.length ? ` class="${names.join(" ")}"` : ""}
           ${i === 0 ? `style="grid-column-start:${d.getDay() + 1}"` : ""}>${i + 1}</button>`;
       }).join("");
+      $(".way-key").innerHTML = keyHtml();
       $("[data-act=decide]").disabled = chosen === null;
     }
 
@@ -138,7 +173,7 @@ window.FE = window.FE || {};
       text += left === 0 ? "今日が本番ですね。応援しています！" : `あと<b class="num days-left">${left}</b>日です。`;
       if (left > 0 && unsolved > 0) {
         const goals = goalsFor(left).map(({ exam, goal }) => `科目A ${goal}問`.replace("A", exam)).join("・");
-        text += `今日の目標は${goals}です。毎日続けると、残りの${unsolved}問を${FE.goalEnd(left)}に解き終えられます。`;
+        text += `今日の目標は${goals}です。毎日続けると、残りの${unsolved}問を${FE.goalEnd(left)}に解き終えられます！`;
       }
       if (toText(d) > FE.SYLLABUS_END) {
         text += `<br>この日は${FE.formatDate(FE.parseDate(FE.SYLLABUS_END))}より後なので、試験の制度が変わっています。このツールの分野の分け方は、変わる前のものです。`;

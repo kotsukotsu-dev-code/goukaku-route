@@ -35,18 +35,19 @@ window.FE = window.FE || {};
   const levelOf = (n) => LEVELS.filter((from) => from <= n).length;
 
   const any = (list) => list[Math.floor(Math.random() * list.length)];
-  // 節目のひとこと。ゲームのかけ声のように短く言い切り、段階が上がるほど大げさにする。
+  // 節目のひとこと。チップがとなりで喜んで、応援している言葉（です・ます）にする。
+  // 命令に聞こえる言い方（「行け！」「その調子！」）や、言い切りのかけ声にはしない。
   // 12文字まで（幅375px のスマホで、チップの横に1行で入り、弾んでも札からはみ出さない長さ）
   const WORDS = {
-    3: ["いいぞ！ その調子！", "ナイス！ 波に乗った！", "いい流れ！ このまま行け！"],
-    5: ["絶好調！ もう止まらない！", "しびれる！ 電流全開！", "チップも大よろこび！"],
-    10: ["天才あらわる！ すごすぎ！", "2けた突入！ 強すぎる！", "最高！ 全回路つながった！"],
-    15: ["もう誰にも止められない！", "無敵モード突入！", "電力MAX！ 圧倒的！"],
-    20: ["神がかってる！ 達人級！", "まさに達人！ お見事！", "チップも大興奮！ 最強！"],
-    30: ["合格ルート、独走中！", "大快挙！ もうお祭りだ！", "先生もびっくりの実力！"],
-    50: ["ここに伝説、誕生！", "歴史に残る大快挙！", "レジェンド降臨！ 最強！"],
-    more: ["限界突破！ まだ伸びる！", "快進撃が止まらない！", "どこまで行くんだ！？"], // 40問と、60問から先
-    miss: ["ナイスファイト！ 次で取り返そう！", "間違えた分だけ、強くなれる！", "まだまだいける！ ここから再出発！"],
+    3: ["いい調子ですね！", "波に乗ってきましたね！", "いい流れが来ていますね！"],
+    5: ["絶好調ですね！ すごい！", "わくわくしてきました！", "しっぽがピカピカです！"],
+    10: ["お見事です！ 感動です！", "隣で見ていて幸せです！", "2桁達成、すごいです！"],
+    15: ["強すぎて、びっくりです！", "思わず見とれちゃいます！", "努力が実っていますね！"],
+    20: ["達人の仲間入りですね！", "拍手が止まりません！", "チップも大興奮です！"],
+    30: ["合格ルート、独走中です！", "先生も驚く実力ですね！", "今日はもう、お祭りです！"],
+    50: ["伝説を見ちゃいました！", "夢みたいです！ 最高！", "感動で、泣きそうです！"],
+    more: ["まだまだ伸びますね！", "どこまでも応援します！", "ずっと見ていたいです！"], // 40問と、60問から先
+    miss: ["大丈夫、ここからまた一緒に！", "ナイスチャレンジでした！", "間違えた分だけ、強くなれますよ！"],
   };
   // 同じ言葉が続かないように、順番に出す。どれから始めるかは、開くたびに変わる
   const turns = {};
@@ -55,15 +56,15 @@ window.FE = window.FE || {};
     turns[name] = (turns[name] ?? Math.floor(Math.random() * list.length)) + 1;
     return list[turns[name] % list.length];
   }
-  const wordOf = (n) => (isGoalAt(n) ? wordFor(WORDS[n] ? n : "more") : `あと${goalFrom(n) - n}問で、${goalFrom(n)}問連続！`);
+  const wordOf = (n) => (isGoalAt(n) ? wordFor(WORDS[n] ? n : "more") : `あと${goalFrom(n) - n}問で、${goalFrom(n)}問連続ですね！`);
 
   // 新記録の印は、早すぎてうるさくならないよう、5問から付ける
   const isRecord = (n, past) => n >= 5 && n > past;
   // 間違えて止まったときのひとこと。新記録を出していたか、あと少しだったか、それ以外かで変える
   function missWord(n, past) {
-    if (isRecord(n, past)) return `でも、新記録達成！ 次は${n + 1}問だ！`;
+    if (isRecord(n, past)) return "でも、新記録です！ すごいです！";
     const rest = past + 1 - n;
-    return past >= 5 && rest <= 3 ? `惜しい！ 新記録まで、あと${rest}問だった！` : wordFor("miss");
+    return past >= 5 && rest <= 3 ? `惜しかったです！ 新記録まで、あと${rest}問でした！` : wordFor("miss");
   }
 
   // ---------- 上の帯のカウントと、ふちの配線 ----------
@@ -327,6 +328,15 @@ window.FE = window.FE || {};
       c.fill();
     } }]);
   }
+
+  // オープニングで、合格ラインに着いたときの光と粒。size は図の拡大率
+  FE.cheerAt = function (x, y, size) {
+    const n = window.innerWidth < 600 ? 0.6 : 1;
+    ripple(x, y, 210 * size, "#0f9d63", 0);
+    ripple(x, y, 150 * size, "#5fe0a8", 0.12);
+    burst({ x, y, count: Math.round(46 * n), colors: FULL, shapes: ["dot", "ring", "wire", "ic", "paw"], speed: 620 * Math.max(0.7, size) });
+    burst({ x, y, count: Math.round(20 * n), colors: GOLD, shapes: ["spark"], speed: 880 * Math.max(0.7, size), fall: 200, drag: 3 });
+  };
 
   // 段階ごとの飛ばし方。(x, y) は札の真ん中、at は数字が着地する秒数、end は札が消える秒数。節目でない回は、控えめにする
   function throwParts(level, isGoal, { x, y, half }, at, end) {
@@ -593,7 +603,7 @@ window.FE = window.FE || {};
   function playRevenge(app, count) {
     const card = putCard(app, "level-2 first", `${pinsHtml(4)}<div class="combo-card">
         <svg class="combo-flip" viewBox="0 0 40 40"><path d="M11 11 29 29M29 11 11 29"/><circle cx="20" cy="20" r="14" pathLength="100" transform="rotate(-90 20 20)"/></svg>
-        <div><p class="combo-count">リベンジ成功！</p><p class="combo-word">前に間違えた問題、見事クリア！</p></div></div>`);
+        <div><p class="combo-count">リベンジ成功！</p><p class="combo-word">前に間違えた問題、解けましたね！</p></div></div>`);
     const r = card.getBoundingClientRect();
     playCard(card, 130, 1700, count);
     if (calm.matches) return;

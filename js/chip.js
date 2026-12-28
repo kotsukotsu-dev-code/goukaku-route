@@ -10,6 +10,8 @@ window.FE = window.FE || {};
   const BODY = "M53 72C59 72 64 73 67.5 76C74.6 83 79 93 79 102.5C79 110.4 74.6 114.5 67.6 114.5C62 114.5 58 114.5 53 114.5C48 114.5 44 114.5 38.4 114.5C31.4 114.5 27 110.4 27 102.5C27 93 31.4 83 38.5 76C42 73 47 72 53 72Z";
   const BIB = "M53 84C57 84 61.6 83.4 65 82C65 90 60.6 98.8 53 103C45.4 98.8 41 90 41 82C44.4 83.4 49 84 53 84Z";
   const ARM = "M37 99C24.5 97.5 14.5 89.5 11.8 75";
+  // 上げた前足の先。ほかの前足と同じ、白い靴下。白い枠の上でも形が見えるよう、毛の色で細くふちを取る
+  const MITTEN = "M1.8 68.4a9.8 9.8 0 0 1 19.6 0c0 3.8-1.7 5.8-1.9 8.8q-.1 2-2 2.6l-8 2.5q-2.2.6-3-1.6C5 77 1.8 73.6 1.8 68.4Z";
 
   // しっぽは、盤面と同じ「配線と端子」。ふだんは低く、端子は空いている。うれしいときは高く上げ、端子に電気が通る
   const TAILS = {
@@ -67,30 +69,30 @@ window.FE = window.FE || {};
           : `<path class="mouth" d="M46.4 67.8Q49.8 71.6 53 68Q56.2 71.6 59.6 67.8"/>`}
         ${art("face")}${art("head")}
       </g>
-      ${isWaving ? `<g class="wave"><path class="arm" d="${ARM}"/><circle class="mitten" cx="11.6" cy="68.4" r="9.4"/>
-      <g class="bean"><ellipse cx="11.6" cy="71.4" rx="3.9" ry="3"/><circle cx="6.4" cy="66.8" r="1.7"/><circle cx="11.6" cy="64.2" r="1.7"/><circle cx="16.8" cy="66.8" r="1.7"/></g></g>` : ""}
+      ${isWaving ? `<g class="wave"><path class="arm" d="${ARM}"/><path class="mitten" d="${MITTEN}"/>
+      <g class="bean"><ellipse cx="11.6" cy="71.2" rx="3.7" ry="2.8"/><circle cx="6.8" cy="66.8" r="1.6"/><circle cx="11.6" cy="64.4" r="1.6"/><circle cx="16.4" cy="66.8" r="1.6"/></g></g>` : ""}
     </svg>`;
   };
 
   // 開始画面のせりふ。上にあるものほど優先する
   FE.chipGreeting = function ({ goals, answers, weak, backupDue, isAtRisk, now, daysLeft, mock, fresh, met, reviews }) {
-    if (mock) return { mood: "cheer", text: `科目${mock.exam}の模試が途中です。下の「模試の続き」を押すと、止めたところから始められます。` };
+    if (mock) return { mood: "cheer", text: `科目${mock.exam}の模試が、続きを待っていますよ！ 下の「模試の続き」を押すと、止めたところから始められます。` };
     if (answers.length === 0) {
       return { mood: "hello", text: `はじめまして、案内役のチップです。基板のマスが、1つずつ試験の分野になっています。まずは${goals[0].goal === null ? "10問、いっしょに解いて" : "今日の目標から、始めて"}みませんか？` };
     }
-    if (daysLeft === 0) return { mood: "hello", text: "今日が本番ですね。ここまでの積み重ねが力になります。いってらっしゃい！" };
+    if (daysLeft === 0) return { mood: "hello", text: "いよいよ今日が本番ですね！ ここまでの積み重ねが力になります。いってらっしゃい！" };
     if (daysLeft !== null && daysLeft <= 7) {
-      return { mood: "cheer", text: `いよいよ本番まであと${daysLeft}日です。${reviews > 0 ? "新しい問題より、間違えた問題の「復習」がおすすめです。" : "復習はすべて終わっています。「模試を受ける」で、時間の使い方も確かめておきましょう。"}` };
+      return { mood: "cheer", text: `いよいよ本番まで、あと${daysLeft}日です！ ${reviews > 0 ? "新しい問題より、間違えた問題の「復習」がおすすめです。" : "復習はすべて終わっています！ 「模試を受ける」で、時間の使い方も確かめておきましょう。"}` };
     }
     const away = FE.daysBetween(answers[answers.length - 1][3], now);
     if (away >= 3) {
-      return { mood: "hello", text: `${away}日ぶりですね。おかえりなさい！ 今日は「10問」を選んで、軽めに始めても大丈夫です。` };
+      return { mood: "hello", text: `${away}日ぶりですね。おかえりなさい、待っていました！ 今日は「10問」を選んで、軽めに始めても大丈夫です。` };
     }
     if (backupDue) {
-      return { mood: "cheer", text: "学習記録のバックアップがまだのようです。下の「ファイルに書き出す」を押しておくと安心です。" };
+      return { mood: "cheer", text: "せっかくの学習記録、残しておきませんか？ 下の「ファイルに書き出す」を押しておくと安心です。" };
     }
     const today = answers.filter((a) => FE.daysBetween(a[3], now) === 0).length;
-    const done = today > 0 ? `今日はもう${today}問解きましたね。` : "";
+    const done = today > 0 ? `今日はもう${today}問解きましたね！ ` : "";
     if (today > 0 && goals[0].goal !== null) {
       const rest = goals.filter((g) => g.done < g.goal);
       if (rest.length === 0) return { mood: "happy", text: `${done}今日の目標は、科目Aも科目Bも達成です！ ${FE.wearHint(met)}` };
@@ -101,25 +103,25 @@ window.FE = window.FE || {};
     }
     if (weak.length > 0) {
       const worst = weak.reduce((x, y) => (y.score < x.score ? y : x));
-      return { mood: "cheer", text: `${done}いま伸びしろが大きいのは「${worst.name}」です。「苦手」を選ぶと、まとめて練習できます。` };
+      return { mood: "cheer", text: `${done}今、伸びしろが一番大きいのは「${worst.name}」です！ 「苦手」を選ぶと、まとめて練習できます。` };
     }
-    if (today > 0) return { mood: "happy", text: `${done}その調子です！` };
+    if (today > 0) return { mood: "happy", text: `${done}いい調子です、この勢いで行きましょう！` };
     if (isAtRisk) return { mood: "normal", text: "学習記録を消えにくくする方法があります。画面の下のほうの案内を見てくださいね。" };
-    if (goals[0].goal === null) return { mood: "normal", text: "今日はどのマスに進みますか？ 迷ったら「すべての分野」がおすすめです。" };
-    return { mood: "normal", text: `今日の目標は、${goals.map((g) => `科目${g.exam} ${g.goal}問`).join("と")}です。「学習を始める」を押すと、続けて出します。` };
+    if (goals[0].goal === null) return { mood: "normal", text: "さあ、今日はどのマスに進みましょう？ 迷ったら「すべての分野」がおすすめです。" };
+    return { mood: "normal", text: `今日の目標は、${goals.map((g) => `科目${g.exam} ${g.goal}問`).join("と")}です！ 「学習を始める」で、さっそく出発しましょう！` };
   };
 
   // 結果画面のせりふ
   FE.chipResult = function (score) {
-    if (score >= 800) return { mood: "happy", text: "すばらしい！ 合格ラインを大きく超えました。" };
-    if (score >= FE.PASS) return { mood: "happy", text: "合格ラインに届きました！ この調子で続けましょう。" };
-    if (score >= 400) return { mood: "cheer", text: "あと少しです。間違えた問題は、またあとで出しますね。" };
+    if (score >= 800) return { mood: "happy", text: "素晴らしい！ 合格ラインを大きく超えました。" };
+    if (score >= FE.PASS) return { mood: "happy", text: "合格ラインに届きました！ この調子で行きましょう！" };
+    if (score >= 400) return { mood: "cheer", text: "合格ラインまで、あと少しです！ 間違えた問題は、またあとで出しますね。" };
     return { mood: "cheer", text: "今間違えた分だけ、本番で取れる点が増えます。解説を読んだら、もう前に進んでいますよ。" };
   };
 
   // 問題数が少ない回のせりふ。合格ラインの話はしない
   FE.chipFewResult = function (correct, n) {
-    if (correct === n) return { mood: "happy", text: "全問正解です！ この調子で続けましょう。" };
+    if (correct === n) return { mood: "happy", text: "全問正解です！ お見事！ この調子で行きましょう！" };
     return { mood: "cheer", text: "間違えた問題は、またあとで出しますね。解説を読んだら、もう前に進んでいますよ。" };
   };
 

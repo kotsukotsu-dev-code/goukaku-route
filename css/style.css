@@ -147,7 +147,7 @@ html:not(.phone) .sheet-card .lead { text-wrap: balance; }
 .chip .arm { fill: none; stroke: #2d3b47; stroke-width: 13; }
 .chip .white { fill: #fff; }
 .chip .toe { fill: none; stroke: #b9c3cb; stroke-width: 1.3; }
-.chip .mitten { fill: #2d3b47; }
+.chip .mitten { fill: #fff; stroke: #2d3b47; stroke-width: 2; }
 .chip .iris { fill: #7fe3b5; }
 .chip .shut { fill: none; stroke: #7fe3b5; stroke-width: 3.6; }
 .chip :is(.ear, .nose, .tongue, .bean) { fill: #f0a193; }
@@ -470,7 +470,7 @@ html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき�
 .welcome { width: 100%; max-width: 1280px; margin: auto; padding: 24px; text-align: center; }
 .hero { position: relative; }
 .hero .chip { position: absolute; left: 50%; top: 49%; width: 14%; transform: translate(-50%, -50%); transform-origin: 50% 95%; }
-.traces { display: block; width: 100%; }
+.traces { display: block; width: 100%; overflow: visible; }
 .traces path { fill: none; stroke: var(--lit); stroke-width: 4; }
 .traces circle { fill: var(--page); stroke: var(--lit); stroke-width: 4; }
 .traces .hub { fill: var(--panel); }
@@ -485,6 +485,52 @@ html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき�
 .welcome > p { margin: 4px 0 24px; font-size: 18px; }
 .welcome > .primary { min-height: 50px; padding: 6px 56px; font-size: 18px; }
 
+/* 初めて開いたときのオープニング（js/opening.js）。盤面と同じ点・配線・マスを、画面いっぱいに出す */
+.opening { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; overflow: hidden; background: var(--page); cursor: pointer; }
+.opening.leaving { pointer-events: none; }
+.opening .dots { position: absolute; inset: 0; background: radial-gradient(circle, #cfd6dc 1.4px, transparent 1.8px) 0 0 / 22px 22px; }
+.opening canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.opening canvas[hidden] { display: none; }
+.opening .road { position: relative; width: min(94vw, 94vh * var(--ratio)); width: min(94vw, 94dvh * var(--ratio)); aspect-ratio: var(--ratio); }
+.opening .road > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.opening .runner { position: absolute; }
+.opening .runner .chip { position: absolute; bottom: 0; left: -50%; transform-origin: 50% 95%; }
+.opening path { fill: none; stroke-width: 5; stroke-linejoin: round; }
+.opening .base path { stroke: var(--wire); }
+.opening .lit path { stroke: var(--lit); opacity: 0; }
+.opening .disc { transform-box: fill-box; transform-origin: center; }
+.opening .rail { fill: var(--panel); stroke: var(--wire); stroke-width: 6; }
+.opening .on .rail { stroke: var(--lit); }
+.opening .first.on .rail { fill: var(--lit); }
+.opening .gone { fill: none; stroke: var(--lit); stroke-width: 7; opacity: 0; }
+.opening .icon { fill: none; stroke: #a9b4bd; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.opening .icon path { stroke: inherit; stroke-width: 2; }
+.opening .on .icon { stroke: var(--right); }
+.opening .label { opacity: 0; }
+.opening .label.on { opacity: 1; }
+.opening text { fill: var(--ink); font-size: 27px; font-weight: 700; }
+.opening .detail { fill: var(--sub); font-size: 18px; font-weight: 500; }
+.opening .score { font-family: var(--digit); font-size: 38px; font-weight: 600; }
+.opening .unit { fill: var(--sub); font-size: 15px; font-weight: 500; }
+.opening .gate.passed .rail { fill: var(--lit); }
+.opening .gate.passed .score { font-family: var(--sans); font-size: 38px; font-weight: 800; fill: #fff; translate: 0 6px; }
+.opening .gate.passed .unit { display: none; }
+.opening .finale { fill: var(--right); font-size: 62px; font-weight: 800; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.opening .finale.on { opacity: 1; }
+.opening.short text:not(.finale, .score) { font-size: 30px; }
+.opening.short .detail { font-size: 23px !important; }
+.opening.short .unit { font-size: 19px !important; }
+.opening.tall g > path { stroke-width: 4; }
+.opening.tall .rail { stroke-width: 5; }
+.opening.tall .gone { stroke-width: 6; }
+.opening.tall text { font-size: 19px; }
+.opening.tall .detail { font-size: 13px; }
+.opening.tall .score { font-size: 27px; }
+.opening.tall .gate.passed .score { font-size: 28px; translate: 0 5px; }
+.opening.tall .unit { font-size: 11px; }
+.opening.tall .finale { font-size: 34px; }
+.opening > button { position: absolute; right: 24px; bottom: 24px; padding: 0 20px; border-color: transparent; background: var(--tone); font-weight: 600; }
+
 .pick-date h1 { margin-bottom: 24px; font-size: 30px; }
 .picker { display: grid; grid-template-columns: 380px 460px; justify-content: center; gap: 32px; text-align: left; }
 .pick-date .chip-button { width: 110px; }
@@ -498,13 +544,50 @@ html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき�
 .days { grid-template-rows: repeat(6, 42px); }
 .days button { padding: 0; border-color: transparent; }
 .days .today { border-color: #8d99a3; }
-.days [aria-pressed="true"] { background: var(--go); color: #fff; font-weight: bold; }
-/* 今日から受験日までの配線。今日の日に始めの端子が付く */
-.days button { position: relative; }
-.days .way::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: 1px; height: 3px; background: var(--lit); transform-origin: left; }
-.days .today.way::after { left: 50%; }
-.days .way:has(+ [aria-pressed="true"])::after { right: -12px; } /* 角の丸みの下まで入れて、すき間を作らない */
-.days .today.way::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: -2px; width: 9px; height: 9px; margin-left: -5px; border: 2.5px solid var(--lit); border-radius: 50%; background: var(--panel); }
+.days [aria-pressed="true"] { color: #fff; font-weight: bold; }
+/* 今日から受験日までの道。うすい色の帯の下に、1日1つの端子を配線でつなぐ。緑は問題を解く日、朱色は復習と模試の日（カレンダーの画面と同じ色） */
+.pick-date :is(.week, .days) { column-gap: 0; }
+.days button { position: relative; isolation: isolate; padding-bottom: 9px; }
+.days :is(.way, .joined) { --band: var(--right-bg); --line-to: var(--lit); }
+.days .final { --band: #fdeee6; --line-to: #ee9a7c; }
+.days .way { border-color: transparent; border-radius: 0; background: var(--band); }
+.days .way-l { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+.days .way-r { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+.days .way:hover { background: color-mix(in srgb, var(--band), #000 6%); }
+.days .way::after { content: ""; position: absolute; z-index: -1; left: -2px; right: -2px; bottom: 6px; height: 2.5px; background: var(--line-to); transform-origin: left; }
+.days .way-l::after { left: 50%; }
+.days .way-r::after { right: 50%; }
+.days .way::before { content: ""; position: absolute; left: 50%; bottom: 3.5px; box-sizing: border-box; width: 7.5px; height: 7.5px; margin-left: -3.75px; border: 2px solid var(--line-to); border-radius: 50%; background: var(--panel); }
+.days .today.way { font-weight: bold; }
+.days .today.way::before { bottom: 1.5px; width: 12px; height: 12px; margin-left: -6px; border-width: 3px; background: var(--lit); box-shadow: inset 0 0 0 1.5px var(--panel); }
+/* 受験日は、朱色のマスに「本番」。左のとなりから、帯が続いて入る */
+.days [aria-pressed="true"] { background: none; }
+.days .joined { background: linear-gradient(90deg, var(--band) 50%, transparent 50%); border-radius: 0; }
+.days [aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 12px; background: var(--go); }
+.days button:focus-visible { z-index: 1; }
+.days [aria-pressed="true"]:focus-visible { outline: none; }
+.days [aria-pressed="true"]:focus-visible::before { outline: 3px solid #2b6fe0; outline-offset: 2px; }
+.days [aria-pressed="true"]::after { content: "本番"; position: absolute; left: 0; right: 0; bottom: 5px; font-size: 10px; line-height: 1; }
+/* 今日から本番までを、1本の道にまとめた見出し */
+.way-key { display: grid; grid-template-columns: 1.35fr 1fr; margin: 12px 0 2px; padding: 0 34px; font-size: 13px; line-height: 20px; text-align: center; }
+.leg { position: relative; padding-bottom: 26px; }
+.leg:only-child { grid-column: 1 / -1; }
+.leg p { margin: 0 0 7px; font-weight: 600; white-space: nowrap; }
+.leg p b { font-size: 17px; }
+.leg i { display: block; height: 4px; background: var(--lit); transform-origin: left; }
+.leg small { position: absolute; left: 0; bottom: 0; color: var(--sub); font-size: 12px; white-space: nowrap; translate: -50% 0; }
+.leg .end { left: 100%; }
+.leg small b { color: var(--ink); font-size: 14px; }
+.leg small:not(:empty)::before { content: ""; position: absolute; left: 50%; bottom: 21px; box-sizing: border-box; width: 14px; height: 14px; margin-left: -7px; border: 3.5px solid var(--lit); border-radius: 50%; background: var(--panel); }
+.leg.review { color: #b5360d; }
+.leg.review i { background: #ee9a7c; }
+.leg.review small:not(.end)::before { border-color: #ee9a7c; }
+.leg:not(.dim) .end { color: var(--go); font-weight: 600; }
+.leg:not(.dim) .end b { color: var(--go); }
+.leg:not(.dim) .end::before { border-color: var(--go); background: var(--go); }
+.leg.dim p { color: var(--sub); font-weight: 400; }
+.leg.dim i { background: var(--wire); }
+.leg.dim small::before { border-color: var(--wire); }
 .days-left { display: inline-block; margin: 0 3px; color: var(--go); font-size: 22px; font-weight: 600; line-height: 1; }
 .trail, .day-card { position: fixed; z-index: 4; pointer-events: none; }
 .trail { width: 11px; height: 11px; margin: -6px; border: 2.5px solid var(--lit); border-radius: 50%; background: var(--panel); }
@@ -526,6 +609,15 @@ html:not(.phone):has(.foot) { overflow-y: scroll; } /* 帯の右端に、すき�
   .pick-date .calendar h2 { font-size: 25px; }
   .pick-date .week { font-size: 17px; }
   .days { grid-template-rows: repeat(6, 56px); font-size: 20px; }
+  .days button { padding-bottom: 13px; }
+  .days .way::after { bottom: 9px; height: 3px; }
+  .days .way::before { bottom: 6px; width: 9px; height: 9px; margin-left: -4.5px; }
+  .days .today.way::before { bottom: 3px; width: 15px; height: 15px; margin-left: -7.5px; }
+  .days [aria-pressed="true"]::after { bottom: 8px; font-size: 13px; }
+  .way-key { margin-top: 16px; font-size: 16px; }
+  .leg p b { font-size: 21px; }
+  .leg small { font-size: 15px; }
+  .leg small b { font-size: 17px; }
   .pick-date .actions { margin-top: 30px; }
   .pick-date .actions button { min-height: 60px; padding: 6px 36px; font-size: 20px; }
 }
@@ -851,7 +943,7 @@ html:not(.phone) .mock-top .ways { flex: 1; align-content: space-evenly; }
 .perch { flex: 1; container-type: size; min-height: 20px; }
 .perch > div { display: none; align-items: flex-end; justify-content: flex-end; gap: 22px; height: 100%; }
 .perch .chip { width: auto; height: min(100%, 132px); aspect-ratio: 1; margin-bottom: -5px; }
-.perch p { position: relative; align-self: center; padding: 8px 18px; border-radius: 14px; background: var(--right-bg); font-size: 15px; }
+.perch p { position: relative; align-self: center; padding: 10px 20px; border-radius: 16px; background: var(--right-bg); font-size: 16px; font-weight: 600; line-height: 1.6; }
 .perch p::after { content: ""; position: absolute; right: -10px; top: 50%; margin-top: -8px; border: solid transparent; border-width: 8px 0 8px 11px; border-left-color: var(--right-bg); }
 @container (min-height: 92px) { .perch > div { display: flex; } }
 .mock-top .right { color: var(--right); font-weight: bold; }

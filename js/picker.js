@@ -74,12 +74,14 @@ window.FE = window.FE || {};
   // 解くたびに変わらないよう、今日の始まりの記録から計算する
   const SPARE_DAYS = 14;
   const LEAST = { A: 7, B: 3 };
+  // 問題をひと回りするのにかける日数。残りの日は、復習と模試に使う
+  FE.goalSpan = (daysLeft) => Math.max(daysLeft - SPARE_DAYS, Math.ceil(daysLeft / 3));
   // 目標どおりに解くと、いつまでにひと回りできるか
-  FE.goalEnd = (daysLeft) => (daysLeft - SPARE_DAYS >= Math.ceil(daysLeft / 3) ? "受験の2週間前" : "受験日より前");
+  FE.goalEnd = (daysLeft) => (daysLeft - FE.goalSpan(daysLeft) === SPARE_DAYS ? "受験の2週間前" : "受験日より前");
   FE.dailyGoal = function (exam, answers, daysLeft, now) {
     const questions = FE.questions.filter((q) => q.exam === exam);
     const before = FE.lastAnswers(answers.filter((a) => FE.daysBetween(a[3], now) > 0));
-    const span = Math.max(daysLeft - SPARE_DAYS, Math.ceil(daysLeft / 3));
+    const span = FE.goalSpan(daysLeft);
     const fresh = Math.ceil(questions.filter((q) => !before.has(q.id)).length / span);
     const due = questions.filter((q) => before.has(q.id) && FE.isDue(before.get(q.id), now)).length;
     // 復習は、混ぜて出す分か、たまった分を1週間で片付ける数の、多いほう

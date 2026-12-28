@@ -155,6 +155,8 @@ html.phone {
   .welcome h1 { margin-top: 24px; font-size: 34px; }
   .welcome > p { margin: 8px 0 28px; font-size: 15px; }
   .welcome > .primary { width: 100%; max-width: 400px; }
+  .opening > button { right: 14px; bottom: calc(12px + var(--bottom)); }
+  .opening.tall > button { top: 14px; bottom: auto; }
   .pick-date { margin: 0 auto; }
   .pick-date h1 { margin: 0 0 14px; font-size: 24px; }
   .picker { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -219,13 +221,11 @@ html.phone {
   .mock-top .resume h2, .mock-top .resume > p { padding-right: 100px; }
   .mock-top .resume > p { min-height: 60px; }
   .mock-top .resume > p span { display: inline-block; }
-  .perch { min-height: 16px; }
-  /* まだ受けていないときは、チップが枠の右上に座る */
-  .past:not(:has(.fields)) { position: relative; padding-bottom: 16px; }
-  .past:not(:has(.fields)) .perch { position: absolute; right: 14px; top: 8px; width: 60px; height: 60px; }
-  .past:not(:has(.fields)) .perch > div { display: block; }
-  .past:not(:has(.fields)) .perch p { display: none; }
-  .past:not(:has(.fields)) .perch .chip { height: 100%; margin: 0; }
+  /* チップは、枠のいちばん下で、いつも声を掛ける */
+  .perch { container-type: normal; margin-top: 8px; }
+  .perch > div { display: flex; gap: 18px; }
+  .perch p { flex: 1; margin-bottom: 14px; padding: 10px 14px; font-size: 14px; }
+  .perch .chip { flex: none; width: 84px; height: 84px; margin-bottom: -3px; }
   .past .fields { font-size: 13px; }
   .past .fields td:nth-child(3) { font-size: 20px; }
 

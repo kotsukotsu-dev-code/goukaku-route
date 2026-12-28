@@ -327,7 +327,7 @@ window.FE = window.FE || {};
       const left = Math.max(8, Math.min(center - hint.offsetWidth / 2, b.width / zoom - hint.offsetWidth - 8));
       hint.style.left = `${left}px`;
       const top = (r.top - b.top) / zoom - hint.offsetHeight - (el.querySelector(".pad") ? 14 : 8);
-      const isBelow = byTap && top < 60; // カレンダーの1段目では、月の名前を隠さないよう下に出す
+      const isBelow = Boolean(byTap) && top < 60; // カレンダーの1段目では、月の名前を隠さないよう下に出す（トップ画面では、いつも上に出す）
       hint.classList.toggle("below", isBelow);
       hint.style.top = `${isBelow ? (r.bottom - b.top) / zoom + 8 : top}px`;
       hint.style.setProperty("--tail", `${center - left}px`);
@@ -453,18 +453,24 @@ window.FE = window.FE || {};
     [...items].forEach((el, i) => el.animate([{ opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1 }], { duration: 380, delay: delay + i * step, fill: "backwards", easing: SPREAD }));
   }
 
-  // チップが端子に飛び降りると、そこから配線がのび、分野の名前がともっていく
-  FE.shineWelcome = function (root) {
+  // オープニング（opening.js）でも使う部品
+  FE.motion = { calm, arc, land, SPRING, SPREAD };
+
+  // チップが端子に着くと、そこから配線がのび、分野の名前がともっていく。
+  // from は、オープニングの最後にチップがいた場所。なければ、上から飛び降りる
+  FE.shineWelcome = function (root, from) {
     const mine = begin(root);
     if (calm.matches) return;
     const hero = root.querySelector(".hero");
     const chip = hero.querySelector(".chip");
     const hub = hero.querySelector(".hub");
-    const LANDED = 520;
+    const LANDED = from ? carry(chip, from) : 520;
     hub.animate([{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { duration: 360, fill: "backwards", easing: SPRING });
-    chip.animate([{ opacity: 0, translate: "0 -90px" }, { opacity: 1, offset: 0.4 }, { opacity: 1, translate: "0 0" }], { duration: LANDED - 160, delay: 160, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" });
-    land(chip, LANDED);
-    wave(chip, LANDED + 420);
+    if (!from) {
+      chip.animate([{ opacity: 0, translate: "0 -90px" }, { opacity: 1, offset: 0.4 }, { opacity: 1, translate: "0 0" }], { duration: LANDED - 160, delay: 160, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" });
+      land(chip, LANDED);
+      wave(chip, LANDED + 420);
+    }
     // 着地した勢いが、輪になって広がる
     const ripple = hub.cloneNode();
     ripple.setAttribute("class", "ripple");
@@ -575,11 +581,17 @@ window.FE = window.FE || {};
     const chosen = root.querySelector(".days [aria-pressed=true]");
     const way = [...root.querySelectorAll(".days .way")].filter((day) => !before || day.dataset.day >= before);
     const step = Math.min(34, 520 / (way.length || 1));
-    way.forEach((day, i) => day.animate([{ scale: "0 1" }, { scale: "1 1" }], { duration: step, delay: i * step, fill: "backwards", pseudoElement: "::after" }));
+    way.forEach((day, i) => {
+      const delay = i * step;
+      day.animate([{ backgroundColor: "transparent" }, {}], { duration: 200, delay, fill: "backwards" });
+      day.animate([{ scale: "0 1" }, { scale: "1 1" }], { duration: step, delay, fill: "backwards", pseudoElement: "::after" });
+      day.animate([{ scale: 0 }, { scale: 1.7, offset: 0.6 }, { scale: 1 }], { duration: 260, delay, fill: "backwards", pseudoElement: "::before" });
+    });
     chosen.animate([{ scale: 0.8 }, { scale: 1.14, offset: 0.55 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
     chosen.animate([{ boxShadow: "0 0 0 0 rgb(210 60 10 / 0.5)" }, { boxShadow: "0 0 0 12px rgb(210 60 10 / 0)" }], { duration: 620, delay: way.length * step, easing: "ease-out" });
     if (before) return;
-    // 初めて選んだとき
+    // 初めて選んだとき。下にある、本番までの道のりものびる
+    root.querySelectorAll(".leg i").forEach((line, i) => line.animate([{ scale: "0 1" }, { scale: "1 1" }], { duration: 340, delay: i * 340, fill: "backwards", easing: "linear" }));
     bounce(root.querySelector(".guide .chip"));
     sheen(root.querySelector("[data-act=decide]"));
   };

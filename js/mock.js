@@ -90,7 +90,7 @@ window.FE = window.FE || {};
     // ---------- 模試の最初の画面 ----------
 
     function pastHtml(mocks) {
-      if (mocks.length === 0) return `<p>まだ受けていません。</p>`;
+      if (mocks.length === 0) return `<p>受けた模試の得点が、ここに並びます。</p>`;
       const { answers } = readRecord();
       const rows = [...mocks].reverse().map((m) => {
         const score = FE.scoreOf(m.correct, m.n);
@@ -138,7 +138,22 @@ window.FE = window.FE || {};
     }
 
     // 枠の下が空いているときだけ、チップが座る（空きが足りないときは css が隠す）
-    const perchHtml = (text) => `<div class="perch"><div>${text ? `<p>${text}</p>` : ""}${FE.chipSvg("cheer")}</div></div>`;
+    const perchHtml = ({ mood, text }) => `<div class="perch"><div><p>${text.split("|").map((part) => `<span class="part">${part}</span>`).join("").replaceAll("<br></span>", "</span><br>")}</p>${FE.chipSvg(mood)}</div></div>`;
+
+    // 模試の入口で、チップが掛ける言葉。前の結果に合わせて、次も受けたくなるように誘う。| は、狭い画面で折り返してよい所
+    function inviteOf(saved, mocks) {
+      if (saved) return { mood: "cheer", text: "続きが|待っていますよ！<br>|最後まで、|いっしょに|走り切りましょう！" };
+      if (mocks.length === 0) return { mood: "cheer", text: "初めての模試、|いっしょに|挑戦しましょう！<br>|何点でも、|そこが合格への|スタートです！" };
+      const last = mocks[mocks.length - 1];
+      const rest = FE.PASS - FE.scoreOf(last.correct, last.n);
+      if (rest <= 0) {
+        const other = last.exam === "A" ? "B" : "A";
+        const isBoth = mocks.some((m) => m.exam === other && FE.scoreOf(m.correct, m.n) >= FE.PASS);
+        return { mood: "happy", text: isBoth ? "科目Aも科目Bも、|合格ライン突破！<br>|この勢いで、|本番も走り切りましょう！" : `科目${last.exam}は、|合格ライン突破！<br>|次は、科目${other}にも|挑戦してみませんか？` };
+      }
+      if (rest <= 200) return { mood: "cheer", text: `合格ラインまで、|あと${rest}点！<br>|もうひと伸び、|いっしょに狙いましょう！` };
+      return { mood: "cheer", text: "挑戦した分だけ、|力になっています！<br>|間違えた問題を見直して、|もう一度行きましょう！" };
+    }
 
     function showTop() {
       showNotice("");
@@ -184,7 +199,7 @@ window.FE = window.FE || {};
           <h2>これまでの模試</h2>
           ${pastHtml(readRecord().mocks || [])}
           <p class="note">本番は、科目Aと科目Bの両方で600点以上を取ると合格です。得点は正答率を1000点に換算した目安で、本番の採点とは違います。</p>
-          ${perchHtml((readRecord().mocks || []).length === 0 ? "準備ができたら、いつでもどうぞ！" : "")}
+          ${perchHtml(inviteOf(saved, readRecord().mocks || []))}
         </section>`;
       $("[data-act=home]").addEventListener("click", goHome);
       if (saved) {
@@ -405,7 +420,7 @@ window.FE = window.FE || {};
       app.className = "done";
       app.innerHTML = `
         <header class="top">
-          <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　おつかれさまでした`}</h1>
+          <h1>${date ? `${FE.formatDate(new Date(date))}の模試` : `科目${exam}の模試　お疲れさまでした`}</h1>
           ${isPhone ? "" : home}
         </header>
         ${FE.partyHtml(party)}
